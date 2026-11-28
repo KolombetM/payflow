@@ -7,6 +7,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -31,6 +32,8 @@ public class PaymentRepositoryTest {
     PaymentRepository paymentRepository;
     @Autowired
     AccountRepository accountRepository;
+    @Autowired
+    TestEntityManager entityManager;
 
     private final Currency CURRENCY = Currency.getInstance("EUR");
     private final Instant YESTERDAY = Instant.parse("2026-11-26T10:00:00Z");
@@ -53,17 +56,20 @@ public class PaymentRepositoryTest {
         Payment todayPayment2 = Payment.create(bob.getId(), alis.getId(), new BigDecimal("250.00"), PaymentType.TRANSFER, TODAY);
         Payment todayPayment3 = Payment.create(alis.getId(), bob.getId(), new BigDecimal("250.00"), PaymentType.TRANSFER, TODAY);
         Payment deposit = Payment.create(EXTERNAL_ACCOUNT_ID, bob.getId(), new BigDecimal("1000.00"), PaymentType.DEPOSIT, TODAY);
+        Payment transferDeposit = Payment.create(bob.getId(), alis.getId(),  new BigDecimal("100.00"), PaymentType.DEPOSIT, TODAY);
 
         paymentRepository.save(yesterdayPayment);
         paymentRepository.save(todayPayment1);
         paymentRepository.save(todayPayment2);
         paymentRepository.save(todayPayment3);
         paymentRepository.save(deposit);
+        paymentRepository.save(transferDeposit);
+        entityManager.flush();
 
-        assertThat(paymentRepository.sumSpentSince(bob.getId(), PaymentType.TRANSFER, PaymentStatus.COMPLETED, TODAY)).isEqualTo(new BigDecimal("300.00"));
-        assertThat(paymentRepository.sumSpentSince(alis.getId(), PaymentType.TRANSFER, PaymentStatus.COMPLETED, TODAY)).isEqualTo(new BigDecimal("250.00"));
-        assertThat(paymentRepository.sumSpentSince(bob.getId(), PaymentType.TRANSFER, PaymentStatus.COMPLETED, YESTERDAY)).isEqualTo(new BigDecimal("450.00"));
-        assertThat(paymentRepository.sumSpentSince(EXTERNAL_ACCOUNT_ID, PaymentType.DEPOSIT, PaymentStatus.COMPLETED, TODAY)).isEqualTo(new BigDecimal("1000.00"));
+        assertThat(paymentRepository.sumSpentSince(bob.getId(), PaymentType.TRANSFER, PaymentStatus.COMPLETED, TODAY)).isEqualByComparingTo(new BigDecimal("300.00"));
+        assertThat(paymentRepository.sumSpentSince(alis.getId(), PaymentType.TRANSFER, PaymentStatus.COMPLETED, TODAY)).isEqualByComparingTo(new BigDecimal("250.00"));
+        assertThat(paymentRepository.sumSpentSince(bob.getId(), PaymentType.TRANSFER, PaymentStatus.COMPLETED, YESTERDAY)).isEqualByComparingTo(new BigDecimal("450.00"));
+        assertThat(paymentRepository.sumSpentSince(EXTERNAL_ACCOUNT_ID, PaymentType.DEPOSIT, PaymentStatus.COMPLETED, TODAY)).isEqualByComparingTo(new BigDecimal("1000.00"));
     }
 
     @Test
@@ -74,7 +80,8 @@ public class PaymentRepositoryTest {
         Payment payment4 = Payment.create(alis.getId(), bob.getId(), new BigDecimal("153.00"), PaymentType.TRANSFER, Instant.parse("2026-11-25T10:00:00Z"));
         Payment payment5 = Payment.create(alis.getId(), bob.getId(), new BigDecimal("154.00"), PaymentType.TRANSFER, YESTERDAY);
         Payment payment6 = Payment.create(alis.getId(), bob.getId(), new BigDecimal("155.00"), PaymentType.TRANSFER, Instant.parse("2026-11-27T12:00:00Z"));
-        Payment deposit = Payment.create(EXTERNAL_ACCOUNT_ID, bob.getId(), new BigDecimal("1005.00"), PaymentType.DEPOSIT, TODAY);
+        Payment depositBob = Payment.create(EXTERNAL_ACCOUNT_ID, bob.getId(), new BigDecimal("1005.00"), PaymentType.DEPOSIT, TODAY);
+        Payment depositAlis = Payment.create(EXTERNAL_ACCOUNT_ID, alis.getId(), new BigDecimal("10.00"), PaymentType.DEPOSIT, TODAY);
 
         paymentRepository.save(payment1);
         paymentRepository.save(payment2);
@@ -82,7 +89,9 @@ public class PaymentRepositoryTest {
         paymentRepository.save(payment4);
         paymentRepository.save(payment5);
         paymentRepository.save(payment6);
-        paymentRepository.save(deposit);
+        paymentRepository.save(depositBob);
+        paymentRepository.save(depositAlis);
+        entityManager.flush();
 
         Pageable pageable = PageRequest.of(0, 2,
                 Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id")));
