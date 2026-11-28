@@ -78,14 +78,14 @@ public class PaymentServiceTest {
 
     @Test
     void paymentExceedsPerTransactionLimitExceptionIsThrown() {
-        Account account = new Account("Bob", CURRENCY);
-        Account account2 = new Account("Max", CURRENCY);
+        Account bob = new Account("Bob", CURRENCY);
+        Account max = new Account("Max", CURRENCY);
 
-        when(accountService.getByIdForUpdate(account.getId())).thenReturn(account);
-        when(accountService.getByIdForUpdate(account2.getId())).thenReturn(account2);
+        when(accountService.getByIdForUpdate(bob.getId())).thenReturn(bob);
+        when(accountService.getByIdForUpdate(max.getId())).thenReturn(max);
 
         assertThatThrownBy(() ->
-                paymentService.createPayment(new CreatePaymentRequest(account.getId(), account2.getId(), new BigDecimal("1000.01")), UUID.randomUUID().toString())
+                paymentService.createPayment(new CreatePaymentRequest(bob.getId(), max.getId(), new BigDecimal("1000.01")), UUID.randomUUID().toString())
         ).isInstanceOf(PaymentExceedsPerTransactionLimitException.class);
         verify(accountService, never()).withdraw(any(), any());
         verify(accountService, never()).deposit(any(), any());
@@ -94,20 +94,18 @@ public class PaymentServiceTest {
 
     @Test
     void successfulPayment() {
-        Account account = new Account("Bob", CURRENCY);
-        Account account2 = new Account("Max", CURRENCY);
+        Account bob = new Account("Bob", CURRENCY);
+        Account max = new Account("Max", CURRENCY);
         BigDecimal amount = new BigDecimal("1000.00");
         String idempotencyKey = UUID.randomUUID().toString();
 
-        when(accountService.getByIdForUpdate(account.getId())).thenReturn(account);
-        when(accountService.getByIdForUpdate(account2.getId())).thenReturn(account2);
-        when(accountService.withdraw(eq(account.getId()), any())).thenReturn(account);
-        when(accountService.deposit(eq(account2.getId()), any())).thenReturn(account2);
+        when(accountService.getByIdForUpdate(bob.getId())).thenReturn(bob);
+        when(accountService.getByIdForUpdate(max.getId())).thenReturn(max);
 
         when(paymentRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(paymentRepository.sumSpentSince(any(), any(), any(), any())).thenReturn(BigDecimal.ZERO);
 
-        paymentService.createPayment(new CreatePaymentRequest(account.getId(), account2.getId(), amount), idempotencyKey);
+        Payment result = paymentService.createPayment(new CreatePaymentRequest(bob.getId(), max.getId(), amount), idempotencyKey);
 
         ArgumentCaptor<IdempotencyKey> keyCaptor = ArgumentCaptor.forClass(IdempotencyKey.class);
         verify(idempotencyRepository).save(keyCaptor.capture());
@@ -116,16 +114,19 @@ public class PaymentServiceTest {
         verify(paymentRepository).save(captor.capture());
         Payment payment = captor.getValue();
 
+        assertThat(result).isSameAs(payment);
         assertThat(payment.getAmount()).isEqualTo(amount);
-        assertThat(payment.getFromAccountId()).isEqualTo(account.getId());
-        assertThat(payment.getToAccountId()).isEqualTo(account2.getId());
+        assertThat(payment.getFromAccountId()).isEqualTo(bob.getId());
+        assertThat(payment.getToAccountId()).isEqualTo(max.getId());
         assertThat(payment.getType()).isEqualTo(PaymentType.TRANSFER);
         assertThat(payment.getStatus()).isEqualTo(PaymentStatus.COMPLETED);
+        assertThat(payment.getCreatedAt()).isEqualTo(Instant.parse("2026-11-27T10:00:00Z"));
 
         assertThat(keyCaptor.getValue().getKey()).isEqualTo(idempotencyKey);
         assertThat(keyCaptor.getValue().getPaymentId()).isEqualTo(payment.getId());
 
-        verify(accountService).withdraw(account.getId(), amount);
-        verify(accountService).deposit(account2.getId(), amount);
+        verify(accountService).withdraw(bob.getId(), amount);
+        verify(accountService).deposit(max.getId(), amount);
+        verify(ledgerService).record(payment);
     }
 }
