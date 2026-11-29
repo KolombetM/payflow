@@ -25,7 +25,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.*;
 
-@SpringBootTest()
+@SpringBootTest
 @ActiveProfiles("test")
 @Import(TestcontainersConfiguration.class)
 public class PaymentServiceDailyLimitTest {
@@ -58,7 +58,7 @@ public class PaymentServiceDailyLimitTest {
     @BeforeEach
     void setUp() {
         clock.setInstant(Instant.parse("2026-11-14T10:00:00Z"));
-        jdbcTemplate.update("update currencyLimits set daily_limit = 2500, per_transaction_limit = 1000 where code = 'EUR'");
+        jdbcTemplate.update("update currency_limits set daily_limit = 2500, per_transaction_limit = 1000 where code = 'EUR'");
         CurrencyLimit limits = currencyLimitsRepository.findByCode(Currency.getInstance("EUR")).orElseThrow(IllegalStateException::new);
         fromAccount = accountService.createAccount(new CreateAccountRequest("Bob", limits.getCode()));
         toAccount = accountService.createAccount(new CreateAccountRequest("Rick", limits.getCode()));

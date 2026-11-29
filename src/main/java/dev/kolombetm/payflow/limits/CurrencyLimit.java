@@ -16,6 +16,12 @@ public class CurrencyLimit {
     private BigDecimal perTransactionLimit;
     protected CurrencyLimit(){}
 
+    public CurrencyLimit(Currency code, BigDecimal dailyLimit, BigDecimal perTransactionLimit) {
+        this.code = code;
+        this.dailyLimit = dailyLimit;
+        this.perTransactionLimit = perTransactionLimit;
+    }
+
     public Currency getCode() {
         return code;
     }

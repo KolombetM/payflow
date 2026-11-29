@@ -5,6 +5,8 @@ import dev.kolombetm.payflow.account.AccountService;
 import dev.kolombetm.payflow.idempotency.IdempotencyKey;
 import dev.kolombetm.payflow.idempotency.IdempotencyRepository;
 import dev.kolombetm.payflow.ledger.LedgerService;
+import dev.kolombetm.payflow.limits.CurrencyLimit;
+import dev.kolombetm.payflow.limits.CurrencyLimitsRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -17,6 +19,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Currency;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.*;
@@ -33,6 +36,8 @@ public class PaymentServiceTest {
     LedgerService ledgerService;
     @Mock
     IdempotencyRepository idempotencyRepository;
+    @Mock
+    CurrencyLimitsRepository currencyLimitsRepository;
 
     PaymentService paymentService;
 
@@ -41,9 +46,7 @@ public class PaymentServiceTest {
     @BeforeEach
     void setUp() {
         Clock clock = Clock.fixed(Instant.parse("2026-11-27T10:00:00Z"), ZoneOffset.UTC);
-        PaymentLimitsProperties limits = new PaymentLimitsProperties(
-                new BigDecimal("2500"), new BigDecimal("1000"), CURRENCY);
-        paymentService = new PaymentService(accountService, clock, limits,
+        paymentService = new PaymentService(accountService, clock, currencyLimitsRepository,
                 paymentRepository, ledgerService, idempotencyRepository);
     }
 
@@ -81,6 +84,7 @@ public class PaymentServiceTest {
         Account bob = new Account("Bob", CURRENCY);
         Account max = new Account("Max", CURRENCY);
 
+        when(currencyLimitsRepository.findByCode(CURRENCY)).thenReturn(Optional.of(new CurrencyLimit(CURRENCY, new BigDecimal("2500.00"), new BigDecimal("1000.00"))));
         when(accountService.getByIdForUpdate(bob.getId())).thenReturn(bob);
         when(accountService.getByIdForUpdate(max.getId())).thenReturn(max);
 
@@ -97,6 +101,7 @@ public class PaymentServiceTest {
         Account bob = new Account("Bob", CURRENCY);
         Account max = new Account("Max", CURRENCY);
         BigDecimal amount = new BigDecimal("1000.00");
+        when(currencyLimitsRepository.findByCode(CURRENCY)).thenReturn(Optional.of(new CurrencyLimit(CURRENCY, new BigDecimal("2500.00"), new BigDecimal("1000.00"))));
         String idempotencyKey = UUID.randomUUID().toString();
 
         when(accountService.getByIdForUpdate(bob.getId())).thenReturn(bob);
