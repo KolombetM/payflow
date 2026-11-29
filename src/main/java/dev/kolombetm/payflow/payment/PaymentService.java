@@ -7,6 +7,8 @@ import dev.kolombetm.payflow.idempotency.IdempotencyKey;
 import dev.kolombetm.payflow.idempotency.IdempotencyKeyMismatchException;
 import dev.kolombetm.payflow.idempotency.IdempotencyRepository;
 import dev.kolombetm.payflow.ledger.LedgerService;
+import dev.kolombetm.payflow.limits.CurrencyLimit;
+import dev.kolombetm.payflow.limits.CurrencyLimitsRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -28,15 +30,15 @@ public class PaymentService {
 
     private final AccountService accountService;
     private final Clock clock;
-    private final PaymentLimitsProperties paymentLimitsProperties;
+    private final CurrencyLimitsRepository currencyLimitsRepository;
     private final PaymentRepository paymentRepository;
     private final LedgerService ledgerService;
     private final IdempotencyRepository idempotencyRepository;
 
-    public PaymentService(AccountService accountService, Clock clock, PaymentLimitsProperties paymentLimitsProperties, PaymentRepository paymentRepository, LedgerService ledgerService, IdempotencyRepository idempotencyRepository) {
+    public PaymentService(AccountService accountService, Clock clock, CurrencyLimitsRepository currencyLimitsRepository, PaymentRepository paymentRepository, LedgerService ledgerService, IdempotencyRepository idempotencyRepository) {
         this.accountService = accountService;
         this.clock = clock;
-        this.paymentLimitsProperties = paymentLimitsProperties;
+        this.currencyLimitsRepository = currencyLimitsRepository;
         this.paymentRepository = paymentRepository;
         this.ledgerService = ledgerService;
         this.idempotencyRepository = idempotencyRepository;
@@ -65,12 +67,13 @@ public class PaymentService {
         if (!fromAccount.getCurrency().equals(toAccount.getCurrency())) {
             throw new DifferentCurrencyException(fromAccount.getId(), fromAccount.getCurrency(), toAccount.getId(), toAccount.getCurrency());
         }
-        if (request.amount().compareTo(paymentLimitsProperties.perTransaction()) > 0) {
-            throw new PaymentExceedsPerTransactionLimitException(fromAccount.getId(), toAccount.getId(), request.amount(), paymentLimitsProperties.perTransaction());
+        CurrencyLimit limit = currencyLimitsRepository.findByCode(toAccount.getCurrency()).orElseThrow(IllegalStateException::new);
+        if (request.amount().compareTo(limit.getPerTransactionLimit()) > 0) {
+            throw new PaymentExceedsPerTransactionLimitException(fromAccount.getId(), toAccount.getId(), request.amount(), limit.getPerTransactionLimit());
         }
         BigDecimal spentToday = getSpentToday(fromAccount.getId());
-        if (request.amount().add(spentToday).compareTo(paymentLimitsProperties.daily()) > 0) {
-            throw new DailyLimitExceededException(fromAccount.getId(), fromAccount.getCurrency(), spentToday, request.amount(), paymentLimitsProperties.daily());
+        if (request.amount().add(spentToday).compareTo(limit.getDailyLimit()) > 0) {
+            throw new DailyLimitExceededException(fromAccount.getId(), fromAccount.getCurrency(), spentToday, request.amount(), limit.getDailyLimit());
         }
         return move(accounts, request.amount(), PaymentType.TRANSFER, idempotencyKey);
     }

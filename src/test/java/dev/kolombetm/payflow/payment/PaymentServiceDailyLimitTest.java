@@ -3,6 +3,8 @@ package dev.kolombetm.payflow.payment;
 import dev.kolombetm.payflow.account.Account;
 import dev.kolombetm.payflow.account.AccountService;
 import dev.kolombetm.payflow.account.CreateAccountRequest;
+import dev.kolombetm.payflow.limits.CurrencyLimit;
+import dev.kolombetm.payflow.limits.CurrencyLimitsRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -11,12 +13,14 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import dev.kolombetm.payflow.TestcontainersConfiguration;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Currency;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.*;
@@ -26,11 +30,13 @@ import static org.assertj.core.api.Assertions.*;
 @Import(TestcontainersConfiguration.class)
 public class PaymentServiceDailyLimitTest {
     @Autowired
-    private PaymentLimitsProperties limits;
+    private CurrencyLimitsRepository currencyLimitsRepository;
     @Autowired
     private AccountService accountService;
     @Autowired
     private PaymentService paymentService;
+    @Autowired
+    JdbcTemplate jdbcTemplate;
 
     @Autowired
     private MutableClock clock;
@@ -52,8 +58,10 @@ public class PaymentServiceDailyLimitTest {
     @BeforeEach
     void setUp() {
         clock.setInstant(Instant.parse("2026-11-14T10:00:00Z"));
-        fromAccount = accountService.createAccount(new CreateAccountRequest("Bob", limits.currency()));
-        toAccount = accountService.createAccount(new CreateAccountRequest("Rick", limits.currency()));
+        jdbcTemplate.update("update currencyLimits set daily_limit = 2500, per_transaction_limit = 1000 where code = 'EUR'");
+        CurrencyLimit limits = currencyLimitsRepository.findByCode(Currency.getInstance("EUR")).orElseThrow(IllegalStateException::new);
+        fromAccount = accountService.createAccount(new CreateAccountRequest("Bob", limits.getCode()));
+        toAccount = accountService.createAccount(new CreateAccountRequest("Rick", limits.getCode()));
         paymentService.createDeposit(new CreateDepositRequest(fromAccount.getId(), new BigDecimal("5000")), UUID.randomUUID().toString());
     }
 
