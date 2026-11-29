@@ -67,7 +67,7 @@ public class PaymentService {
         if (!fromAccount.getCurrency().equals(toAccount.getCurrency())) {
             throw new DifferentCurrencyException(fromAccount.getId(), fromAccount.getCurrency(), toAccount.getId(), toAccount.getCurrency());
         }
-        CurrencyLimit limit = currencyLimitsRepository.findByCode(toAccount.getCurrency()).orElseThrow(IllegalStateException::new);
+        CurrencyLimit limit = currencyLimitsRepository.findByCode(fromAccount.getCurrency()).orElseThrow(() -> new IllegalStateException("No limits configured for currency " + fromAccount.getCurrency()));
         if (request.amount().compareTo(limit.getPerTransactionLimit()) > 0) {
             throw new PaymentExceedsPerTransactionLimitException(fromAccount.getId(), toAccount.getId(), request.amount(), limit.getPerTransactionLimit());
         }

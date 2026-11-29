@@ -25,7 +25,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.*;
 
-@SpringBootTest(properties = {"payflow.limits.daily=2500", "payflow.limits.per-transaction=1000", "payflow.limits.currency=EUR"})
+@SpringBootTest()
 @ActiveProfiles("test")
 @Import(TestcontainersConfiguration.class)
 public class PaymentServiceDailyLimitTest {
