@@ -130,7 +130,7 @@ class AccountControllerTest {
 
     @Test
     @WithAnonymousUser
-    void unauthenticatedUserInteractionThrows401() throws Exception {
+    void unauthenticatedUserInteractionReturns401() throws Exception {
         mockMvc.perform(post("/accounts")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""

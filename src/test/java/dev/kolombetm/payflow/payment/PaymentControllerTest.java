@@ -124,7 +124,7 @@ class PaymentControllerTest {
 
     @Test
     @WithAnonymousUser
-    void unauthenticatedUserInteractionThrows401() throws Exception {
+    void unauthenticatedUserInteractionReturns401() throws Exception {
         UUID from = UUID.randomUUID();
         UUID to = UUID.randomUUID();
 
