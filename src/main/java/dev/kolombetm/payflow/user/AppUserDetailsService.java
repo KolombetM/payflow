@@ -16,7 +16,7 @@ public class AppUserDetailsService implements UserDetailsService {
 
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        AppUser user = appUserRepository.findByUserName(username).orElseThrow(() -> new UsernameNotFoundException(username));
+        AppUser user = appUserRepository.findByEmail(username).orElseThrow(() -> new UsernameNotFoundException(username));
         return User.withUsername(user.getEmail())
                 .password(user.getPassword())
                 .roles(user.getRole().name())
