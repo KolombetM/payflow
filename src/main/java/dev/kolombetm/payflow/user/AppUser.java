@@ -6,22 +6,24 @@ import java.time.Instant;
 import java.util.UUID;
 
 @Entity
-@Table(name='users')
+@Table(name="users")
 public class AppUser {
     @Id
-    UUID id;
-    String userName;
-    String password;
+    private UUID id;
+    private String email;
+    private String password;
     @Enumerated(EnumType.STRING)
-    UserRole role;
-    Instant createdAt;
+    private UserRole role;
+    private Instant createdAt;
+
+    protected AppUser() {}
 
     public UUID getId() {
         return id;
     }
 
-    public String getUserName() {
-        return userName;
+    public String getEmail() {
+        return email;
     }
 
     public String getPassword() {
