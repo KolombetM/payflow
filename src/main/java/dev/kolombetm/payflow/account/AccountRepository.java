@@ -20,5 +20,5 @@ public interface AccountRepository extends JpaRepository<Account, UUID> {
     @Query("select a.id from Account a where a.type = :type and a.currency = :currency")
     Optional<UUID> findIdByTypeAndCurrency(AccountType type, Currency currency);
 
-    Boolean existsByTypeAndCurrency(AccountType type, Currency currency);
+    boolean existsByTypeAndCurrency(AccountType type, Currency currency);
 }

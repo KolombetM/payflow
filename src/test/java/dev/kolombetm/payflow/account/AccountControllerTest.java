@@ -96,7 +96,7 @@ class AccountControllerTest {
     }
 
     @Test
-    void createAccountThrows422WhenLimitDoesNotExists() throws Exception {
+    void createAccountReturns422ForUnsupportedCurrency() throws Exception {
         when(accountService.createAccount(any())).thenThrow(new UnsupportedCurrencyException(Currency.getInstance("USD")));
 
         mockMvc.perform(post("/accounts")
@@ -110,7 +110,7 @@ class AccountControllerTest {
     }
 
     @Test
-    void createAccountThrows400WhenCurrencyNotSupported() throws Exception {
+    void reateAccountReturns400ForInvalidCurrencyCode() throws Exception {
         mockMvc.perform(post("/accounts")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
