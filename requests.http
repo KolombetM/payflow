@@ -122,6 +122,7 @@ Idempotency-Key: {{idempotencyKeyDeposit}}
 ### Get Page with payment for account
 
 GET http://localhost:8080/accounts/00000000-0000-0000-0000-000000000001/payments
+#Authorization: Basic user cd0eeb00-968d-45c9-bffb-9a3c5d538d68
 
 ### Trnsfer with no key
 
@@ -145,3 +146,7 @@ GET http://localhost:8080/accounts/{{toAccount}}
 ###
 
 GET http://localhost:8080/accounts/{{CadAccount}}
+
+###
+
+GET http://localhost:8080/actuator/health

@@ -10,5 +10,7 @@ spring:
     password: payflow
 logging:
   level:
-    org.hibernate.SQL: debug
-    org.hibernate.orm.jdbc.bind: trace
+    org.hibernate:
+      SQL: debug
+      orm.jdbc.bind: trace
+    org.springframework.security: TRACE

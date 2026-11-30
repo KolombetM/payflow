@@ -3,13 +3,17 @@ package dev.kolombetm.payflow.account;
 import dev.kolombetm.payflow.payment.Payment;
 import dev.kolombetm.payflow.payment.PaymentService;
 import dev.kolombetm.payflow.payment.PaymentType;
+import dev.kolombetm.payflow.security.SecurityConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithAnonymousUser;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -25,6 +29,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(controllers = AccountController.class)
+@Import(SecurityConfig.class)
+@WithMockUser
 class AccountControllerTest {
 
     @Autowired
@@ -110,7 +116,7 @@ class AccountControllerTest {
     }
 
     @Test
-    void reateAccountReturns400ForInvalidCurrencyCode() throws Exception {
+    void createAccountReturns400ForInvalidCurrencyCode() throws Exception {
         mockMvc.perform(post("/accounts")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -120,5 +126,18 @@ class AccountControllerTest {
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE));
 
         verify(accountService, never()).createAccount(any());
+    }
+
+    @Test
+    @WithAnonymousUser
+    void unauthenticatedUserInteractionThrows401() throws Exception {
+        mockMvc.perform(post("/accounts")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                        { "ownerName": "Bob", "currency": "EUR"}
+                        """))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(accountService);
     }
 }

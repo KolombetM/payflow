@@ -1,10 +1,14 @@
 package dev.kolombetm.payflow.payment;
 
 import dev.kolombetm.payflow.account.InsufficientFundsException;
+import dev.kolombetm.payflow.security.SecurityConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithAnonymousUser;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -20,6 +24,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(PaymentController.class)
+@WithMockUser
+@Import(SecurityConfig.class)
 class PaymentControllerTest {
 
     @Autowired
@@ -114,5 +120,22 @@ class PaymentControllerTest {
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE));
 
         verify(paymentService, never()).createPayment(any(), any());
+    }
+
+    @Test
+    @WithAnonymousUser
+    void unauthenticatedUserInteractionThrows401() throws Exception {
+        UUID from = UUID.randomUUID();
+        UUID to = UUID.randomUUID();
+
+        mockMvc.perform(post("/payments")
+                        .header("Idempotency-Key", "key-1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "fromAccountId": "%s", "toAccountId": "%s", "amount": 50.00 }
+                                """.formatted(from, to)))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(paymentService);
     }
 }
