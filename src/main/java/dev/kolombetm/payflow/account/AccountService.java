@@ -1,5 +1,6 @@
 package dev.kolombetm.payflow.account;
 
+import dev.kolombetm.payflow.limits.CurrencyLimitsRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -12,13 +13,18 @@ import java.util.UUID;
 @Service
 public class AccountService {
     private final AccountRepository accountRepository;
+    private final CurrencyLimitsRepository currencyLimitsRepository;
 
-    public AccountService(AccountRepository accountRepository) {
+    public AccountService(AccountRepository accountRepository, CurrencyLimitsRepository currencyLimitsRepository) {
         this.accountRepository = accountRepository;
+        this.currencyLimitsRepository = currencyLimitsRepository;
     }
 
     @Transactional
     public Account createAccount(CreateAccountRequest request) {
+        if (!currencyLimitsRepository.existsByCode(request.currency()) || !accountRepository.existsByTypeAndCurrency(AccountType.EXTERNAL, request.currency())) {
+            throw new UnsupportedCurrencyException(request.currency());
+        }
         var account = new Account(request.ownerName(), request.currency());
         return accountRepository.save(account);
     }

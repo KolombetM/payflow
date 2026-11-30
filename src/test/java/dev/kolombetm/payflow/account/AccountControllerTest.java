@@ -94,4 +94,31 @@ class AccountControllerTest {
                 .andExpect(jsonPath("$.totalPages").value(3))
                 .andExpect(jsonPath("$.pageable").doesNotExist());
     }
+
+    @Test
+    void createAccountThrows422WhenLimitDoesNotExists() throws Exception {
+        when(accountService.createAccount(any())).thenThrow(new UnsupportedCurrencyException(Currency.getInstance("USD")));
+
+        mockMvc.perform(post("/accounts")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        { "ownerName": "BOB", "currency": "USD"}
+                        """))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE))
+                .andExpect(jsonPath("$.detail").value("Unsupported currency: USD"));
+    }
+
+    @Test
+    void createAccountThrows400WhenCurrencyNotSupported() throws Exception {
+        mockMvc.perform(post("/accounts")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                        { "ownerName": "BOB", "currency": "XYZ"}
+                        """))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE));
+
+        verify(accountService, never()).createAccount(any());
+    }
 }

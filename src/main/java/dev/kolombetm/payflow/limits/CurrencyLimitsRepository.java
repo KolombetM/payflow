@@ -7,4 +7,6 @@ import java.util.Optional;
 
 public interface CurrencyLimitsRepository extends Repository<CurrencyLimit, Currency> {
     Optional<CurrencyLimit> findByCode(Currency code);
+
+    Boolean existsByCode(Currency code);
 }
