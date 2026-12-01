@@ -25,8 +25,6 @@ public class AuthControllerTest {
 
     @MockitoBean
     UserService userService;
-    @MockitoBean
-    AppUserRepository appUserRepository;
 
     @Test
     void registerUserReturns201() throws Exception {
@@ -45,7 +43,7 @@ public class AuthControllerTest {
     }
 
     @Test
-    void registerUserThrows409WhenEmailAlreadyRegistered() throws Exception {
+    void registerUserReturns409WhenEmailAlreadyRegistered() throws Exception {
         String email = "test@example.com";
         when(userService.register(any())).thenThrow(new EmailAlreadyRegisteredException(email));
 
@@ -56,11 +54,10 @@ public class AuthControllerTest {
                                 """.formatted(email, "password123")))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value("Email: test@example.com is already registered"));
-        verify(appUserRepository, never()).save(any());
     }
 
     @Test
-    void registerUserThrows400WhenInvalidEmailIsPresented() throws Exception {
+    void registerUserReturns400WhenInvalidEmailIsPresented() throws Exception {
         mockMvc.perform(post("/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
