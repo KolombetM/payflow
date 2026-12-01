@@ -1,14 +1,15 @@
 package dev.kolombetm.payflow.user;
 
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 public record RegisterRequest(
-        @NotBlank String email,
-        @NotBlank @Size(min = 8, max = 124) String password
+        @NotBlank @Email String email,
+        @NotBlank @Size(min = 8, max = 72) String password
 ) {
     @Override
     public String toString() {
-        return email;
+        return "RegisterRequest[email=" + email + ", password=***]";
     }
 }

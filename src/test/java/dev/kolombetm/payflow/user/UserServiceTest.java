@@ -38,7 +38,7 @@ public class UserServiceTest {
 
         verify(appUserRepository).save(appUserArgumentCaptor.capture());
 
-        assertThat(appUserArgumentCaptor.getValue().getEmail().equals("test@example.com"));
+        assertThat(appUserArgumentCaptor.getValue().getEmail()).isEqualTo("test@example.com");
         assertThat(appUserArgumentCaptor.getValue().getPassword()).isNotEqualTo("password123");
         assertThat(appUserArgumentCaptor.getValue().getRole()).isEqualTo(UserRole.USER);
         assertThat(passwordEncoder.matches("password123", appUserArgumentCaptor.getValue().getPassword())).isEqualTo(true);
