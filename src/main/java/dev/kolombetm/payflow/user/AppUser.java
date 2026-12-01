@@ -14,9 +14,16 @@ public class AppUser {
     private String password;
     @Enumerated(EnumType.STRING)
     private UserRole role;
+    @Column(insertable = false, updatable = false)
     private Instant createdAt;
 
     protected AppUser() {}
+    public AppUser(String email,  String password, UserRole role) {
+        this.id = UUID.randomUUID();
+        this.email = email;
+        this.password = password;
+        this.role = role;
+    }
 
     public UUID getId() {
         return id;
