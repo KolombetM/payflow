@@ -81,7 +81,7 @@ public class AuthControllerTest {
                         {"email": "%s", "password": "%s"}
                         """.formatted("test@example.com", "password123")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.token").value(token))
+                .andExpect(jsonPath("$.accessToken").value(token))
                 .andExpect(jsonPath("$.tokenType").value("Bearer"))
                 .andExpect(jsonPath("$.expiresIn").value(900));
 
