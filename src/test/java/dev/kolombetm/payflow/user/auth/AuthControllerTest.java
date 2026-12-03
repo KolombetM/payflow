@@ -24,8 +24,6 @@ public class AuthControllerTest {
     MockMvc mockMvc;
 
     @MockitoBean
-    UserService userService;
-    @Autowired
     private AuthService authService;
 
     @Test
@@ -67,7 +65,7 @@ public class AuthControllerTest {
                                 """.formatted("testexample.com", "password123")))
                 .andExpect(status().isBadRequest());
 
-        verifyNoInteractions(userService);
+        verifyNoInteractions(authService);
 
     }
 }

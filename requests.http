@@ -1,3 +1,21 @@
+### Register user
+POST http://localhost:8080/auth/register
+Content-Type: application/json
+
+{"email": "test@test.com", "password": "testPassword123"}
+
+### Login
+POST http://localhost:8080/auth/login
+Content-Type: application/json
+
+{"email": "test@test.com", "password": "testPassword123"}
+
+> {% client.global.set("authToken", response.body.accessToken) %}}
+
+###
+
+
+
 POST http://localhost:8080/accounts
 Content-Type: application/json
 #Authorization: Basic test@example.com password123

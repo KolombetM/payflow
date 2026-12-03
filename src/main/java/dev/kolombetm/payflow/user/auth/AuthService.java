@@ -19,16 +19,12 @@ public class AuthService {
     private final UserService userService;
     private final TokenService tokenService;
     private final JwtProperties jwtProperties;
-    private final AppUserRepository appUserRepository;
-    private final PasswordEncoder passwordEncoder;
 
-    public AuthService(AuthenticationManager authenticationManager, UserService userService, TokenService tokenService, JwtProperties jwtProperties, AppUserRepository appUserRepository, PasswordEncoder passwordEncoder) {
+    public AuthService(AuthenticationManager authenticationManager, UserService userService, TokenService tokenService, JwtProperties jwtProperties) {
         this.authenticationManager = authenticationManager;
         this.userService = userService;
         this.tokenService = tokenService;
         this.jwtProperties = jwtProperties;
-        this.appUserRepository = appUserRepository;
-        this.passwordEncoder = passwordEncoder;
     }
 
     public TokenResponse login(LoginRequest loginRequest) {
@@ -39,13 +35,8 @@ public class AuthService {
         return new TokenResponse(token, "Bearer", jwtProperties.ttl().toSeconds());
     }
 
-    @Transactional
-    public AppUser register(RegisterRequest registerRequest) {
-        String email = registerRequest.email().toLowerCase(Locale.ROOT);
-        if (appUserRepository.existsByEmail(email)) {
-            throw new EmailAlreadyRegisteredException(email);
-        }
-        AppUser user =  new AppUser(email, passwordEncoder.encode(registerRequest.password()), UserRole.USER);
-        return appUserRepository.save(user);
+
+    public AppUser register(RegisterRequest request) {
+        return userService.createUser(request.email(), request.password(), UserRole.USER);
     }
 }

@@ -8,6 +8,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.User;
@@ -33,7 +34,6 @@ public class AuthServiceTest {
     @Mock
     AppUserRepository appUserRepository;
 
-    private final PasswordEncoder passwordEncoder = PasswordEncoderFactories.createDelegatingPasswordEncoder();
     private final JwtProperties jwtProperties =
             new JwtProperties("test-only-secret-0123456789abcdef0123456789", Duration.ofMinutes(15));
 
@@ -42,35 +42,7 @@ public class AuthServiceTest {
 
     @BeforeEach
     void setUp() {
-        authService = new AuthService(authenticationManager, userService, tokenService, jwtProperties, appUserRepository, passwordEncoder);
-    }
-
-    @Test
-    void userCanBeRegistered(){
-        ArgumentCaptor<AppUser> appUserArgumentCaptor = ArgumentCaptor.forClass(AppUser.class);
-        when(appUserRepository.existsByEmail("test@example.com")).thenReturn(false);
-        when(appUserRepository.save(any(AppUser.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
-
-        authService.register(new RegisterRequest("test@Example.com", "password123"));
-
-        verify(appUserRepository).save(appUserArgumentCaptor.capture());
-
-        assertThat(appUserArgumentCaptor.getValue().getEmail()).isEqualTo("test@example.com");
-        assertThat(appUserArgumentCaptor.getValue().getPassword()).isNotEqualTo("password123");
-        assertThat(appUserArgumentCaptor.getValue().getRole()).isEqualTo(UserRole.USER);
-        assertThat(passwordEncoder.matches("password123", appUserArgumentCaptor.getValue().getPassword())).isEqualTo(true);
-    }
-
-    @Test
-    void registerUserThrowsExceptionWhenEmailAlreadyRegistered(){
-        when(appUserRepository.existsByEmail("test@example.com")).thenReturn(true);
-
-        assertThatThrownBy(()->{
-            authService.register(new RegisterRequest("test@Example.com", "password123"));
-        }).isInstanceOf(EmailAlreadyRegisteredException.class);
-
-        verify(appUserRepository, never()).save(any(AppUser.class));
+        authService = new AuthService(authenticationManager, userService, tokenService, jwtProperties);
     }
 
     @Test
@@ -89,5 +61,19 @@ public class AuthServiceTest {
         when(userService.getUserByEmail(principal.getUsername())).thenReturn(appUser);
         when(tokenService.issue(appUser.getId(), UserRole.USER)).thenReturn("token-value");
         TokenResponse response = authService.login(new LoginRequest("test@token.com", "password123"));
+
+        assertThat(response.accessToken()).isEqualTo("token-value");
+        assertThat(response.tokenType()).isEqualTo("Bearer");
+        assertThat(response.expiresIn()).isEqualTo(900);
+    }
+
+    @Test
+    void loginRequestContainsWrongData() {
+        when(authenticationManager.authenticate(any())).thenThrow(new BadCredentialsException("bad"));
+
+        assertThatThrownBy(() -> authService.login(new LoginRequest("test@token.com", "password123")))
+        .isInstanceOf(BadCredentialsException.class);
+
+        verifyNoInteractions(userService, tokenService);
     }
 }
