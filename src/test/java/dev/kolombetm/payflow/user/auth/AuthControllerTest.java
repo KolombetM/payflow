@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -67,5 +68,47 @@ public class AuthControllerTest {
 
         verifyNoInteractions(authService);
 
+    }
+
+    @Test
+    void loginReturns200WithCorrectCredentials() throws Exception {
+        String token = "test-token";
+        when(authService.login(any())).thenReturn(new TokenResponse(token, "Bearer", 900));
+
+        mockMvc.perform(post("/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"email": "%s", "password": "%s"}
+                        """.formatted("test@example.com", "password123")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").value(token))
+                .andExpect(jsonPath("$.tokenType").value("Bearer"))
+                .andExpect(jsonPath("$.expiresIn").value(900));
+
+    }
+
+    @Test
+    void loginReturns401WithInvalidCredentials() throws Exception {
+        when(authService.login(any())).thenThrow(new BadCredentialsException("Invalid email or password"));
+
+        mockMvc.perform(post("/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                        {"email": "%s", "password": "%s"}
+                        """.formatted("test@example.com", "password123")))
+                .andExpect(status().is(401))
+                .andExpect(jsonPath("$.detail").value("Invalid email or password"));
+    }
+
+    @Test
+    void loginReturns400WhenNoEmailProvided()  throws Exception {
+        mockMvc.perform(post("/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                        {"email": "%s", "password": "%s"}
+                        """.formatted("testexample.com", "password123")))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(authService);
     }
 }

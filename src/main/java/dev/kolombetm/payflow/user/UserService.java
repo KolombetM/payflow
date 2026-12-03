@@ -29,6 +29,6 @@ public class UserService {
 
     @Transactional(readOnly = true)
     public AppUser getUserByEmail(String email) {
-        return appUserRepository.findByEmail(email).orElseThrow();
+        return appUserRepository.findByEmail(email).orElseThrow(() -> new IllegalStateException("User " + email + " authenticated but not found"));
     }
 }

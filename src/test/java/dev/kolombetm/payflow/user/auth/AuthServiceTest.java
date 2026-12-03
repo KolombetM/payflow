@@ -31,8 +31,6 @@ public class AuthServiceTest {
     UserService userService;
     @Mock
     TokenService tokenService;
-    @Mock
-    AppUserRepository appUserRepository;
 
     private final JwtProperties jwtProperties =
             new JwtProperties("test-only-secret-0123456789abcdef0123456789", Duration.ofMinutes(15));
@@ -75,5 +73,12 @@ public class AuthServiceTest {
         .isInstanceOf(BadCredentialsException.class);
 
         verifyNoInteractions(userService, tokenService);
+    }
+
+    @Test
+    void registrationAlwaysCreatesUserWithUserRole() {
+        authService.register(new RegisterRequest("test@register.com", "password123"));
+
+        verify(userService).createUser("test@register.com", "password123", UserRole.USER);
     }
 }
