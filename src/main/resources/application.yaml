@@ -25,3 +25,6 @@ springdoc:
     enabled: false
   swagger-ui:
     enabled: false
+payflow:
+  jwt:
+    ttl: 15m

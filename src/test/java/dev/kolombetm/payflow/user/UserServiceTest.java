@@ -1,5 +1,6 @@
 package dev.kolombetm.payflow.user;
 
+import dev.kolombetm.payflow.user.auth.RegisterRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
