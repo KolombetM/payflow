@@ -19,7 +19,7 @@ public class AuthController {
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
     public UserResponse register(@Valid @RequestBody RegisterRequest registerRequest) {
-        AppUser user = userService.register(registerRequest);
+        AppUser user = authService.register(registerRequest);
         return UserResponse.from(user);
     }
 

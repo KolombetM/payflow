@@ -25,11 +25,13 @@ public class AuthControllerTest {
 
     @MockitoBean
     UserService userService;
+    @Autowired
+    private AuthService authService;
 
     @Test
     void registerUserReturns201() throws Exception {
         AppUser appUser = new AppUser("test@example.com", "password123", UserRole.USER);
-        when(userService.register(any())).thenReturn(appUser);
+        when(authService.register(any())).thenReturn(appUser);
 
         mockMvc.perform(post("/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -45,7 +47,7 @@ public class AuthControllerTest {
     @Test
     void registerUserReturns409WhenEmailAlreadyRegistered() throws Exception {
         String email = "test@example.com";
-        when(userService.register(any())).thenThrow(new EmailAlreadyRegisteredException(email));
+        when(authService.register(any())).thenThrow(new EmailAlreadyRegisteredException(email));
 
         mockMvc.perform(post("/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
