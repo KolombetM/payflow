@@ -8,6 +8,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -26,6 +27,8 @@ public class AuthControllerTest {
 
     @MockitoBean
     private AuthService authService;
+    @MockitoBean
+    JwtDecoder jwtDecoder;
 
     @Test
     void registerUserReturns201() throws Exception {

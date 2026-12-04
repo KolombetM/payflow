@@ -12,6 +12,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.MediaType;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.test.context.support.WithAnonymousUser;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -40,6 +41,8 @@ class AccountControllerTest {
     AccountService accountService;
     @MockitoBean
     PaymentService paymentService;
+    @MockitoBean
+    JwtDecoder jwtDecoder;
 
     @Test
     void createAccountReturns201WithLocation() throws Exception {
