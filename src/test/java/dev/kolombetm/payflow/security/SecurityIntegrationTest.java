@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.*;
 import org.springframework.test.context.ActiveProfiles;
@@ -71,8 +72,15 @@ public class SecurityIntegrationTest {
     }
 
     @Test
-    void protectedEndpointReturns404WhenTokenIsValid() throws Exception {
+    void protectedEndpointReturns404WhenTokenIsGeneratedFromLoginFlow() throws Exception {
         String token = registerAndLogin();
+        mockMvc.perform(get(PROTECTED_URL).header("Authorization", "Bearer " + token))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void protectedEndpointReturns404WhenTokenIsValid() throws Exception {
+        String token = mintToken(jwtProperties.secret(), "payflow", Instant.now(), Duration.ofMinutes(15));
         mockMvc.perform(get(PROTECTED_URL).header("Authorization", "Bearer " + token))
                 .andExpect(status().isNotFound());
     }
@@ -107,7 +115,7 @@ public class SecurityIntegrationTest {
     }
 
     @Test
-    void protectedEndpointReturns401WhenOwnerIsWrong() throws Exception {
+    void protectedEndpointReturns401WhenIssuerIsWrong() throws Exception {
         String token = mintToken(jwtProperties.secret(), "someone-else", Instant.now(), Duration.ofMinutes(15));
         mockMvc.perform(get(PROTECTED_URL).header("Authorization", "Bearer " + token))
                 .andExpect(status().isUnauthorized());

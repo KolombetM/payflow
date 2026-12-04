@@ -5,7 +5,7 @@
 ### Deposit 5000 to fromAccount — 201
 POST {{host}}/payments/deposits
 Content-Type: application/json
-Authorization: Basic {{email}} {{password}}
+Authorization: Bearer {{authToken}} {{password}}
 Idempotency-Key: {{$random.uuid}}
 
 {"accountId": "{{fromAccount}}", "amount": "5000"}
@@ -13,7 +13,7 @@ Idempotency-Key: {{$random.uuid}}
 ### Transfer 100 fromAccount → toAccount — 201, saves payment
 POST {{host}}/payments
 Content-Type: application/json
-Authorization: Basic {{email}} {{password}}
+Authorization: Bearer {{authToken}} {{password}}
 Idempotency-Key: {{$random.uuid}}
 
 {"fromAccountId": "{{fromAccount}}", "toAccountId": "{{toAccount}}", "amount": "100"}
@@ -22,16 +22,16 @@ Idempotency-Key: {{$random.uuid}}
 
 ### Get payment — 200
 GET {{host}}/payments/{{payment}}
-Authorization: Basic {{email}} {{password}}
+Authorization: Bearer {{authToken}} {{password}}
 
 ### Get unknown payment — 404
 GET {{host}}/payments/{{$random.uuid}}
-Authorization: Basic {{email}} {{password}}
+Authorization: Bearer {{authToken}} {{password}}
 
 ### Transfer to the same account — 422
 POST {{host}}/payments
 Content-Type: application/json
-Authorization: Basic {{email}} {{password}}
+Authorization: Bearer {{authToken}} {{password}}
 Idempotency-Key: {{$random.uuid}}
 
 {"fromAccountId": "{{fromAccount}}", "toAccountId": "{{fromAccount}}", "amount": "100"}
@@ -39,7 +39,7 @@ Idempotency-Key: {{$random.uuid}}
 ### Transfer above per-transaction limit (1500 > 1000) — 422
 POST {{host}}/payments
 Content-Type: application/json
-Authorization: Basic {{email}} {{password}}
+Authorization: Bearer {{authToken}} {{password}}
 Idempotency-Key: {{$random.uuid}}
 
 {"fromAccountId": "{{fromAccount}}", "toAccountId": "{{toAccount}}", "amount": "1500"}
@@ -47,7 +47,7 @@ Idempotency-Key: {{$random.uuid}}
 ### Transfer more than balance (toAccount has 100) — 422
 POST {{host}}/payments
 Content-Type: application/json
-Authorization: Basic {{email}} {{password}}
+Authorization: Bearer {{authToken}} {{password}}
 Idempotency-Key: {{$random.uuid}}
 
 {"fromAccountId": "{{toAccount}}", "toAccountId": "{{fromAccount}}", "amount": "500"}
@@ -55,7 +55,7 @@ Idempotency-Key: {{$random.uuid}}
 ### Transfer from system account EXTERNAL — 422
 POST {{host}}/payments
 Content-Type: application/json
-Authorization: Basic {{email}} {{password}}
+Authorization: Bearer {{authToken}} {{password}}
 Idempotency-Key: {{$random.uuid}}
 
 {"fromAccountId": "00000000-0000-0000-0000-000000000001", "toAccountId": "{{toAccount}}", "amount": "100"}
@@ -63,7 +63,7 @@ Idempotency-Key: {{$random.uuid}}
 ### Transfer with zero amount — 400
 POST {{host}}/payments
 Content-Type: application/json
-Authorization: Basic {{email}} {{password}}
+Authorization: Bearer {{authToken}} {{password}}
 Idempotency-Key: {{$random.uuid}}
 
 {"fromAccountId": "{{fromAccount}}", "toAccountId": "{{toAccount}}", "amount": "0"}
@@ -71,7 +71,7 @@ Idempotency-Key: {{$random.uuid}}
 ### Transfer without Idempotency-Key — 400
 POST {{host}}/payments
 Content-Type: application/json
-Authorization: Basic {{email}} {{password}}
+Authorization: Bearer {{authToken}} {{password}}
 
 {"fromAccountId": "{{fromAccount}}", "toAccountId": "{{toAccount}}", "amount": "100"}
 

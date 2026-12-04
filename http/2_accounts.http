@@ -3,7 +3,7 @@
 ### Create account Nick EUR — 201, saves fromAccount
 POST {{host}}/accounts
 Content-Type: application/json
-Authorization: Basic {{email}} {{password}}
+Authorization: Bearer {{authToken}} {{password}}
 
 {"ownerName": "Nick", "currency": "EUR"}
 
@@ -12,7 +12,7 @@ Authorization: Basic {{email}} {{password}}
 ### Create account Max EUR — 201, saves toAccount
 POST {{host}}/accounts
 Content-Type: application/json
-Authorization: Basic {{email}} {{password}}
+Authorization: Bearer {{authToken}} {{password}}
 
 {"ownerName": "Max", "currency": "EUR"}
 
@@ -20,34 +20,34 @@ Authorization: Basic {{email}} {{password}}
 
 ### Get account — 200
 GET {{host}}/accounts/{{fromAccount}}
-Authorization: Basic {{email}} {{password}}
+Authorization: Bearer {{authToken}} {{password}}
 
 ### Get payments page of account — 200
 GET {{host}}/accounts/{{fromAccount}}/payments?page=0&size=20
-Authorization: Basic {{email}} {{password}}
+Authorization: Bearer {{authToken}} {{password}}
 
 ### Get unknown account — 404
 GET {{host}}/accounts/{{$random.uuid}}
-Authorization: Basic {{email}} {{password}}
+Authorization: Bearer {{authToken}} {{password}}
 
 ### Create account in unsupported currency USD — 422
 POST {{host}}/accounts
 Content-Type: application/json
-Authorization: Basic {{email}} {{password}}
+Authorization: Bearer {{authToken}} {{password}}
 
 {"ownerName": "Bob", "currency": "USD"}
 
 ### Create account with invalid currency code XYZ — 400
 POST {{host}}/accounts
 Content-Type: application/json
-Authorization: Basic {{email}} {{password}}
+Authorization: Bearer {{authToken}} {{password}}
 
 {"ownerName": "Bob", "currency": "XYZ"}
 
 ### Create account without ownerName — 400
 POST {{host}}/accounts
 Content-Type: application/json
-Authorization: Basic {{email}} {{password}}
+Authorization: Bearer {{authToken}} {{password}}
 
 {"currency": "EUR"}
 
