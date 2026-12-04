@@ -1,0 +1,83 @@
+# Requires 1_auth.http and 2_accounts.http to be run first
+# (uses {{email}}, {{password}}, {{fromAccount}}, {{toAccount}}).
+# EUR limits (V10): 1000 per transaction, 10000 per day.
+
+### Deposit 5000 to fromAccount — 201
+POST {{host}}/payments/deposits
+Content-Type: application/json
+Authorization: Basic {{email}} {{password}}
+Idempotency-Key: {{$random.uuid}}
+
+{"accountId": "{{fromAccount}}", "amount": "5000"}
+
+### Transfer 100 fromAccount → toAccount — 201, saves payment
+POST {{host}}/payments
+Content-Type: application/json
+Authorization: Basic {{email}} {{password}}
+Idempotency-Key: {{$random.uuid}}
+
+{"fromAccountId": "{{fromAccount}}", "toAccountId": "{{toAccount}}", "amount": "100"}
+
+> {% client.global.set("payment", response.body.id); %}
+
+### Get payment — 200
+GET {{host}}/payments/{{payment}}
+Authorization: Basic {{email}} {{password}}
+
+### Get unknown payment — 404
+GET {{host}}/payments/{{$random.uuid}}
+Authorization: Basic {{email}} {{password}}
+
+### Transfer to the same account — 422
+POST {{host}}/payments
+Content-Type: application/json
+Authorization: Basic {{email}} {{password}}
+Idempotency-Key: {{$random.uuid}}
+
+{"fromAccountId": "{{fromAccount}}", "toAccountId": "{{fromAccount}}", "amount": "100"}
+
+### Transfer above per-transaction limit (1500 > 1000) — 422
+POST {{host}}/payments
+Content-Type: application/json
+Authorization: Basic {{email}} {{password}}
+Idempotency-Key: {{$random.uuid}}
+
+{"fromAccountId": "{{fromAccount}}", "toAccountId": "{{toAccount}}", "amount": "1500"}
+
+### Transfer more than balance (toAccount has 100) — 422
+POST {{host}}/payments
+Content-Type: application/json
+Authorization: Basic {{email}} {{password}}
+Idempotency-Key: {{$random.uuid}}
+
+{"fromAccountId": "{{toAccount}}", "toAccountId": "{{fromAccount}}", "amount": "500"}
+
+### Transfer from system account EXTERNAL — 422
+POST {{host}}/payments
+Content-Type: application/json
+Authorization: Basic {{email}} {{password}}
+Idempotency-Key: {{$random.uuid}}
+
+{"fromAccountId": "00000000-0000-0000-0000-000000000001", "toAccountId": "{{toAccount}}", "amount": "100"}
+
+### Transfer with zero amount — 400
+POST {{host}}/payments
+Content-Type: application/json
+Authorization: Basic {{email}} {{password}}
+Idempotency-Key: {{$random.uuid}}
+
+{"fromAccountId": "{{fromAccount}}", "toAccountId": "{{toAccount}}", "amount": "0"}
+
+### Transfer without Idempotency-Key — 400
+POST {{host}}/payments
+Content-Type: application/json
+Authorization: Basic {{email}} {{password}}
+
+{"fromAccountId": "{{fromAccount}}", "toAccountId": "{{toAccount}}", "amount": "100"}
+
+### Transfer without credentials — 401
+POST {{host}}/payments
+Content-Type: application/json
+Idempotency-Key: {{$random.uuid}}
+
+{"fromAccountId": "{{fromAccount}}", "toAccountId": "{{toAccount}}", "amount": "100"}

@@ -1,0 +1,64 @@
+# Run this file first: it creates a fresh user and saves the credentials
+# (email, password, authToken) for 2_accounts.http, 3_payments.http and 4_idempotency.http.
+# Every run uses a new random email.
+
+### Register — 201
+< {%
+    client.global.set("email", "user-" + $random.uuid + "@example.com");
+    client.global.set("password", "password123");
+%}
+POST {{host}}/auth/register
+Content-Type: application/json
+
+{"email": "{{email}}", "password": "{{password}}"}
+
+### Register same email — 409
+POST {{host}}/auth/register
+Content-Type: application/json
+
+{"email": "{{email}}", "password": "{{password}}"}
+
+### Register invalid email — 400
+POST {{host}}/auth/register
+Content-Type: application/json
+
+{"email": "not-an-email", "password": "password123"}
+
+### Register short password — 400
+POST {{host}}/auth/register
+Content-Type: application/json
+
+{"email": "short-{{$random.uuid}}@example.com", "password": "short"}
+
+### Login — 200, saves authToken
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{"email": "{{email}}", "password": "{{password}}"}
+
+> {% client.global.set("authToken", response.body.accessToken); %}
+
+### Login with email in upper case — 200 (email is normalized)
+< {% client.global.set("emailUpper", client.global.get("email").toUpperCase()); %}
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{"email": "{{emailUpper}}", "password": "{{password}}"}
+
+### Login wrong password — 401
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{"email": "{{email}}", "password": "wrong-password"}
+
+### Login unknown email — 401 (same body as wrong password)
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{"email": "nobody-{{$random.uuid}}@example.com", "password": "password123"}
+
+### Login empty email — 400
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{"email": "", "password": "password123"}

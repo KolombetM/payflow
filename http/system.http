@@ -1,0 +1,7 @@
+### Health — 200, no credentials needed
+GET {{host}}/actuator/health
+
+### Payments page of the EXTERNAL EUR system account — 200
+# Shows every deposit. Will become ADMIN-only when roles are added.
+GET {{host}}/accounts/00000000-0000-0000-0000-000000000001/payments
+Authorization: Basic {{email}} {{password}}

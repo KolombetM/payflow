@@ -1,0 +1,58 @@
+# Requires 1_auth.http to be run first (uses {{email}} / {{password}}).
+
+### Create account Nick EUR — 201, saves fromAccount
+POST {{host}}/accounts
+Content-Type: application/json
+Authorization: Basic {{email}} {{password}}
+
+{"ownerName": "Nick", "currency": "EUR"}
+
+> {% client.global.set("fromAccount", response.body.id); %}
+
+### Create account Max EUR — 201, saves toAccount
+POST {{host}}/accounts
+Content-Type: application/json
+Authorization: Basic {{email}} {{password}}
+
+{"ownerName": "Max", "currency": "EUR"}
+
+> {% client.global.set("toAccount", response.body.id); %}
+
+### Get account — 200
+GET {{host}}/accounts/{{fromAccount}}
+Authorization: Basic {{email}} {{password}}
+
+### Get payments page of account — 200
+GET {{host}}/accounts/{{fromAccount}}/payments?page=0&size=20
+Authorization: Basic {{email}} {{password}}
+
+### Get unknown account — 404
+GET {{host}}/accounts/{{$random.uuid}}
+Authorization: Basic {{email}} {{password}}
+
+### Create account in unsupported currency USD — 422
+POST {{host}}/accounts
+Content-Type: application/json
+Authorization: Basic {{email}} {{password}}
+
+{"ownerName": "Bob", "currency": "USD"}
+
+### Create account with invalid currency code XYZ — 400
+POST {{host}}/accounts
+Content-Type: application/json
+Authorization: Basic {{email}} {{password}}
+
+{"ownerName": "Bob", "currency": "XYZ"}
+
+### Create account without ownerName — 400
+POST {{host}}/accounts
+Content-Type: application/json
+Authorization: Basic {{email}} {{password}}
+
+{"currency": "EUR"}
+
+### Create account without credentials — 401
+POST {{host}}/accounts
+Content-Type: application/json
+
+{"ownerName": "Nick", "currency": "EUR"}

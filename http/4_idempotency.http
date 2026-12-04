@@ -1,0 +1,52 @@
+# Requires 1_auth.http and 2_accounts.http to be run first, and fromAccount to have money
+# (run "Deposit 5000" in 3_payments.http).
+
+### Transfer with a new key — 201
+< {% client.global.set("transferKey", $random.uuid); %}
+POST {{host}}/payments
+Content-Type: application/json
+Authorization: Basic {{email}} {{password}}
+Idempotency-Key: {{transferKey}}
+
+{"fromAccountId": "{{fromAccount}}", "toAccountId": "{{toAccount}}", "amount": "100"}
+
+### Same key, same request — 201 with the SAME payment id, no second transfer
+POST {{host}}/payments
+Content-Type: application/json
+Authorization: Basic {{email}} {{password}}
+Idempotency-Key: {{transferKey}}
+
+{"fromAccountId": "{{fromAccount}}", "toAccountId": "{{toAccount}}", "amount": "100"}
+
+### Same key, different amount — 422
+POST {{host}}/payments
+Content-Type: application/json
+Authorization: Basic {{email}} {{password}}
+Idempotency-Key: {{transferKey}}
+
+{"fromAccountId": "{{fromAccount}}", "toAccountId": "{{toAccount}}", "amount": "200"}
+
+### Deposit with a new key — 201
+< {% client.global.set("depositKey", $random.uuid); %}
+POST {{host}}/payments/deposits
+Content-Type: application/json
+Authorization: Basic {{email}} {{password}}
+Idempotency-Key: {{depositKey}}
+
+{"accountId": "{{fromAccount}}", "amount": "500"}
+
+### Same deposit key, same request — 201 with the SAME payment id
+POST {{host}}/payments/deposits
+Content-Type: application/json
+Authorization: Basic {{email}} {{password}}
+Idempotency-Key: {{depositKey}}
+
+{"accountId": "{{fromAccount}}", "amount": "500"}
+
+### Key longer than 100 characters — 400
+POST {{host}}/payments
+Content-Type: application/json
+Authorization: Basic {{email}} {{password}}
+Idempotency-Key: {{$random.alphanumeric(101)}}
+
+{"fromAccountId": "{{fromAccount}}", "toAccountId": "{{toAccount}}", "amount": "100"}
