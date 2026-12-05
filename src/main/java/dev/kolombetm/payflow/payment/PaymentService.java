@@ -13,6 +13,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -122,8 +124,9 @@ public class PaymentService {
     }
 
     @Transactional(readOnly = true)
-    public Page<Payment> findByAccountId(UUID accountId, Pageable pageable) {
-        accountService.getById(accountId);
+    public Page<Payment> findByAccountId(UUID accountId, Pageable pageable, @AuthenticationPrincipal Jwt jwt) {
+        UUID userId = UUID.fromString(jwt.getSubject());
+        accountService.getOwnedAccount(userId, accountId);
 
 //        Guarantee the order of payments created at the same time
         Pageable stable = PageRequest.of(

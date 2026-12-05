@@ -10,6 +10,7 @@ import java.util.UUID;
 public class Account {
     @Id
     private UUID id;
+    private UUID ownerId;
     private String ownerName;
     private BigDecimal balance;
     private Currency currency;
@@ -21,8 +22,9 @@ public class Account {
 
     protected Account(){}
 
-    public Account(String ownerName, Currency currency) {
+    public Account(UUID ownerId,String ownerName, Currency currency) {
         this.id = UUID.randomUUID();
+        this.ownerId = ownerId;
         this.ownerName = ownerName;
         this.currency = currency;
         this.type = AccountType.CUSTOMER;
@@ -31,6 +33,10 @@ public class Account {
 
     public UUID getId() {
         return id;
+    }
+
+    public UUID getOwnerId() {
+        return ownerId;
     }
 
     public String getOwnerName() {

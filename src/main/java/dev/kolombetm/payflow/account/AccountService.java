@@ -1,12 +1,15 @@
 package dev.kolombetm.payflow.account;
 
 import dev.kolombetm.payflow.limits.CurrencyLimitsRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.Currency;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -21,11 +24,11 @@ public class AccountService {
     }
 
     @Transactional
-    public Account createAccount(CreateAccountRequest request) {
+    public Account createAccount(UUID ownerId, CreateAccountRequest request) {
         if (!currencyLimitsRepository.existsByCode(request.currency()) || !accountRepository.existsByTypeAndCurrency(AccountType.EXTERNAL, request.currency())) {
             throw new UnsupportedCurrencyException(request.currency());
         }
-        var account = new Account(request.ownerName(), request.currency());
+        var account = new Account(ownerId, request.ownerName(), request.currency());
         return accountRepository.save(account);
     }
 
@@ -68,5 +71,15 @@ public class AccountService {
     @Transactional(readOnly = true)
     public UUID getExternalAccountId(Currency currency) {
         return accountRepository.findIdByTypeAndCurrency(AccountType.EXTERNAL, currency).orElseThrow(() -> new IllegalStateException("No EXTERNAL account configured for currency " + currency));
+    }
+
+    @Transactional(readOnly = true)
+    public Account getOwnedAccount(UUID ownerId, UUID accountId) {
+        return accountRepository.findByIdAndOwnerId(accountId, ownerId).orElseThrow(() -> new AccountNotFoundException(accountId));
+    }
+
+    @Transactional(readOnly = true)
+    public Page<Account> findOwnedAccounts(UUID ownerId, Pageable pageable) {
+        return accountRepository.findByOwnerId(ownerId, pageable);
     }
 }
