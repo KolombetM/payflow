@@ -1,7 +1,6 @@
 alter table accounts
     add column owner_id uuid;
 
-
 alter table accounts
 add constraint fk_accounts_user
 foreign key (owner_id) references users (id);

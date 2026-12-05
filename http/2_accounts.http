@@ -1,9 +1,9 @@
-# Requires 1_auth.http to be run first (uses {{email}} / {{password}}).
+# Requires 1_auth.http to be run first (uses {{email}} /).
 
 ### Create account Nick EUR — 201, saves fromAccount
 POST {{host}}/accounts
 Content-Type: application/json
-Authorization: Bearer {{authToken}} {{password}}
+Authorization: Bearer {{authToken}}
 
 {"ownerName": "Nick", "currency": "EUR"}
 
@@ -12,7 +12,7 @@ Authorization: Bearer {{authToken}} {{password}}
 ### Create account Max EUR — 201, saves toAccount
 POST {{host}}/accounts
 Content-Type: application/json
-Authorization: Bearer {{authToken}} {{password}}
+Authorization: Bearer {{authToken}}
 
 {"ownerName": "Max", "currency": "EUR"}
 
@@ -20,34 +20,34 @@ Authorization: Bearer {{authToken}} {{password}}
 
 ### Get account — 200
 GET {{host}}/accounts/{{fromAccount}}
-Authorization: Bearer {{authToken}} {{password}}
+Authorization: Bearer {{authToken}}
 
 ### Get payments page of account — 200
 GET {{host}}/accounts/{{fromAccount}}/payments?page=0&size=20
-Authorization: Bearer {{authToken}} {{password}}
+Authorization: Bearer {{authToken}}
 
 ### Get unknown account — 404
 GET {{host}}/accounts/{{$random.uuid}}
-Authorization: Bearer {{authToken}} {{password}}
+Authorization: Bearer {{authToken}}
 
 ### Create account in unsupported currency USD — 422
 POST {{host}}/accounts
 Content-Type: application/json
-Authorization: Bearer {{authToken}} {{password}}
+Authorization: Bearer {{authToken}}
 
 {"ownerName": "Bob", "currency": "USD"}
 
 ### Create account with invalid currency code XYZ — 400
 POST {{host}}/accounts
 Content-Type: application/json
-Authorization: Bearer {{authToken}} {{password}}
+Authorization: Bearer {{authToken}}
 
 {"ownerName": "Bob", "currency": "XYZ"}
 
 ### Create account without ownerName — 400
 POST {{host}}/accounts
 Content-Type: application/json
-Authorization: Bearer {{authToken}} {{password}}
+Authorization: Bearer {{authToken}}
 
 {"currency": "EUR"}
 
@@ -56,3 +56,7 @@ POST {{host}}/accounts
 Content-Type: application/json
 
 {"ownerName": "Nick", "currency": "EUR"}
+
+### List my accounts — 200 (only mine, newest first)
+GET {{host}}/accounts
+Authorization: Bearer {{authToken}}

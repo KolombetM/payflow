@@ -3,6 +3,10 @@ package dev.kolombetm.payflow.payment;
 import dev.kolombetm.payflow.account.Account;
 import dev.kolombetm.payflow.account.AccountService;
 import dev.kolombetm.payflow.account.CreateAccountRequest;
+import dev.kolombetm.payflow.user.AppUser;
+import dev.kolombetm.payflow.user.UserRole;
+import dev.kolombetm.payflow.user.UserService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -27,11 +31,21 @@ public class ConcurrentTransferTest {
     private AccountService accountService;
     @Autowired
     private PaymentService paymentService;
+    @Autowired
+    private UserService userService;
+
+    private Account fromAccount;
+    private Account toAccount;
+
+    @BeforeEach
+    public void setup() {
+        AppUser user = userService.createUser("example@test" + UUID.randomUUID() + ".com", "password123", UserRole.USER);
+        fromAccount = accountService.createAccount(user.getId(), new CreateAccountRequest("Bob", Currency.getInstance("EUR")));
+        toAccount = accountService.createAccount(user.getId(), new CreateAccountRequest("John", Currency.getInstance("EUR")));
+    }
 
     @Test
     void twoConcurrentTransfersCannotOverdraw() throws Exception {
-        Account fromAccount = accountService.createAccount(new CreateAccountRequest("Bob", Currency.getInstance("EUR")));
-        Account toAccount = accountService.createAccount(new CreateAccountRequest("John", Currency.getInstance("EUR")));
         paymentService.createDeposit(new CreateDepositRequest(fromAccount.getId(), new BigDecimal("100")), UUID.randomUUID().toString());
         ExecutorService pool = Executors.newFixedThreadPool(2);
         CountDownLatch start = new CountDownLatch(1);
@@ -54,8 +68,6 @@ public class ConcurrentTransferTest {
 
     @Test
     void twoConcurrentTransfersDeadLock() throws Exception {
-        Account fromAccount = accountService.createAccount(new CreateAccountRequest("Bob", Currency.getInstance("EUR")));
-        Account toAccount = accountService.createAccount(new CreateAccountRequest("John", Currency.getInstance("EUR")));
         paymentService.createDeposit(new CreateDepositRequest(fromAccount.getId(), new BigDecimal("100")), UUID.randomUUID().toString());
         paymentService.createDeposit(new CreateDepositRequest(toAccount.getId(), new BigDecimal("100")), UUID.randomUUID().toString());
         ExecutorService pool = Executors.newFixedThreadPool(2);

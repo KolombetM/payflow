@@ -5,6 +5,9 @@ import dev.kolombetm.payflow.account.AccountService;
 import dev.kolombetm.payflow.account.CreateAccountRequest;
 import dev.kolombetm.payflow.limits.CurrencyLimit;
 import dev.kolombetm.payflow.limits.CurrencyLimitsRepository;
+import dev.kolombetm.payflow.user.AppUser;
+import dev.kolombetm.payflow.user.UserRole;
+import dev.kolombetm.payflow.user.UserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,10 +40,11 @@ public class PaymentServiceDailyLimitTest {
     private PaymentService paymentService;
     @Autowired
     JdbcTemplate jdbcTemplate;
+    @Autowired
+    UserService userService;
 
     @Autowired
     private MutableClock clock;
-
 
     private Account fromAccount;
     private Account toAccount;
@@ -59,9 +63,10 @@ public class PaymentServiceDailyLimitTest {
     void setUp() {
         clock.setInstant(Instant.parse("2026-11-14T10:00:00Z"));
         jdbcTemplate.update("update currency_limits set daily_limit = 2500, per_transaction_limit = 1000 where code = 'EUR'");
+        AppUser user = userService.createUser("test@email" + UUID.randomUUID() + ".com", "password123", UserRole.USER);
         CurrencyLimit limits = currencyLimitsRepository.findByCode(Currency.getInstance("EUR")).orElseThrow(IllegalStateException::new);
-        fromAccount = accountService.createAccount(new CreateAccountRequest("Bob", limits.getCode()));
-        toAccount = accountService.createAccount(new CreateAccountRequest("Rick", limits.getCode()));
+        fromAccount = accountService.createAccount(user.getId(), new CreateAccountRequest("Bob", limits.getCode()));
+        toAccount = accountService.createAccount(user.getId(), new CreateAccountRequest("Rick", limits.getCode()));
         paymentService.createDeposit(new CreateDepositRequest(fromAccount.getId(), new BigDecimal("5000")), UUID.randomUUID().toString());
     }
 

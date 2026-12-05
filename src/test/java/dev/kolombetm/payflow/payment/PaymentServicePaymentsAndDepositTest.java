@@ -4,6 +4,9 @@ import dev.kolombetm.payflow.account.Account;
 import dev.kolombetm.payflow.account.AccountService;
 import dev.kolombetm.payflow.account.CreateAccountRequest;
 import dev.kolombetm.payflow.idempotency.IdempotencyKeyMismatchException;
+import dev.kolombetm.payflow.user.AppUser;
+import dev.kolombetm.payflow.user.UserRole;
+import dev.kolombetm.payflow.user.UserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,17 +29,19 @@ public class PaymentServicePaymentsAndDepositTest {
     private AccountService accountService;
     @Autowired
     private PaymentService paymentService;
+    @Autowired
+    private UserService userService;
 
     private Account externalAccount;
     private Account toAccount;
     private Account fromAccount;
 
-
     @BeforeEach
     void setUp() {
+        AppUser user = userService.createUser("test@email" + UUID.randomUUID() + ".com", "password123", UserRole.USER);
         externalAccount = accountService.getById(accountService.getExternalAccountId(Currency.getInstance("EUR")));
-        fromAccount = accountService.createAccount(new CreateAccountRequest("Bob", Currency.getInstance("EUR")));
-        toAccount = accountService.createAccount(new CreateAccountRequest("Rick", Currency.getInstance("EUR")));
+        fromAccount = accountService.createAccount(user.getId(), new CreateAccountRequest("Bob", Currency.getInstance("EUR")));
+        toAccount = accountService.createAccount(user.getId(), new CreateAccountRequest("Rick", Currency.getInstance("EUR")));
     }
 
     @Test

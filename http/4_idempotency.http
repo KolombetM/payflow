@@ -5,7 +5,7 @@
 < {% client.global.set("transferKey", $random.uuid); %}
 POST {{host}}/payments
 Content-Type: application/json
-Authorization: Bearer {{authToken}} {{password}}
+Authorization: Bearer {{authToken}}
 Idempotency-Key: {{transferKey}}
 
 {"fromAccountId": "{{fromAccount}}", "toAccountId": "{{toAccount}}", "amount": "100"}
@@ -13,7 +13,7 @@ Idempotency-Key: {{transferKey}}
 ### Same key, same request — 201 with the SAME payment id, no second transfer
 POST {{host}}/payments
 Content-Type: application/json
-Authorization: Bearer {{authToken}} {{password}}
+Authorization: Bearer {{authToken}}
 Idempotency-Key: {{transferKey}}
 
 {"fromAccountId": "{{fromAccount}}", "toAccountId": "{{toAccount}}", "amount": "100"}
@@ -21,7 +21,7 @@ Idempotency-Key: {{transferKey}}
 ### Same key, different amount — 422
 POST {{host}}/payments
 Content-Type: application/json
-Authorization: Bearer {{authToken}} {{password}}
+Authorization: Bearer {{authToken}}
 Idempotency-Key: {{transferKey}}
 
 {"fromAccountId": "{{fromAccount}}", "toAccountId": "{{toAccount}}", "amount": "200"}
@@ -30,7 +30,7 @@ Idempotency-Key: {{transferKey}}
 < {% client.global.set("depositKey", $random.uuid); %}
 POST {{host}}/payments/deposits
 Content-Type: application/json
-Authorization: Bearer {{authToken}} {{password}}
+Authorization: Bearer {{authToken}}
 Idempotency-Key: {{depositKey}}
 
 {"accountId": "{{fromAccount}}", "amount": "500"}
@@ -38,7 +38,7 @@ Idempotency-Key: {{depositKey}}
 ### Same deposit key, same request — 201 with the SAME payment id
 POST {{host}}/payments/deposits
 Content-Type: application/json
-Authorization: Bearer {{authToken}} {{password}}
+Authorization: Bearer {{authToken}}
 Idempotency-Key: {{depositKey}}
 
 {"accountId": "{{fromAccount}}", "amount": "500"}
@@ -46,7 +46,7 @@ Idempotency-Key: {{depositKey}}
 ### Key longer than 100 characters — 400
 POST {{host}}/payments
 Content-Type: application/json
-Authorization: Bearer {{authToken}} {{password}}
+Authorization: Bearer {{authToken}}
 Idempotency-Key: {{$random.alphanumeric(101)}}
 
 {"fromAccountId": "{{fromAccount}}", "toAccountId": "{{toAccount}}", "amount": "100"}

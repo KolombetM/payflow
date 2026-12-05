@@ -3,7 +3,11 @@ package dev.kolombetm.payflow.payment;
 import dev.kolombetm.payflow.TestcontainersConfiguration;
 import dev.kolombetm.payflow.account.Account;
 import dev.kolombetm.payflow.account.AccountRepository;
+import dev.kolombetm.payflow.account.CreateAccountRequest;
 import dev.kolombetm.payflow.user.AppUser;
+import dev.kolombetm.payflow.user.AppUserRepository;
+import dev.kolombetm.payflow.user.UserRole;
+import dev.kolombetm.payflow.user.UserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -36,7 +40,7 @@ public class PaymentRepositoryTest {
     @Autowired
     TestEntityManager entityManager;
     @Autowired
-    UserService userService;
+    AppUserRepository appUserRepository;
 
     private final Currency CURRENCY = Currency.getInstance("EUR");
     private final Instant YESTERDAY = Instant.parse("2026-11-26T10:00:00Z");
@@ -48,10 +52,10 @@ public class PaymentRepositoryTest {
 
     @BeforeEach
     void setup() {
-        AppUser owner = userService.createUser("owner-" + UUID.randomUUID() + "@example.com", "password123", UserRole.USER);
-        fromAccount = accountService.createAccount(owner.getId(), new CreateAccountRequest("Bob", EUR));
-        bob = accountRepository.save(new Account("Bob", CURRENCY));
-        alis = accountRepository.save(new Account("Alis", CURRENCY));
+        AppUser owner = appUserRepository.save(
+                new AppUser("owner-" + UUID.randomUUID() + "@example.com", "{noop}x", UserRole.USER));
+        bob = accountRepository.save(new Account(owner.getId(), "Bob", CURRENCY));
+        alis = accountRepository.save(new Account(owner.getId(), "Alis", CURRENCY));
     }
 
     @Test

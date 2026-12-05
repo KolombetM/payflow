@@ -84,7 +84,7 @@ public class AccountServiceTest {
     @Test
     void getOwnedAccountReturnsCorrectAccountWhenEverythingIsCorrect() {
         Account accountToSave = new Account(userId, "Bob", CURRENCY);
-        when(accountRepository.findByIdAndOwnerId(userId, accountToSave.getId())).thenReturn(Optional.of(accountToSave));
+        when(accountRepository.findByIdAndOwnerId(accountToSave.getId(), userId)).thenReturn(Optional.of(accountToSave));
 
         Account account = accountService.getOwnedAccount(accountToSave.getId(), userId);
         assertThat(account.getOwnerId()).isEqualTo(userId);

@@ -14,13 +14,17 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Currency;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -150,5 +154,21 @@ public class PaymentServiceTest {
                 .isInstanceOf(AccountNotFoundException.class);
 
         verifyNoInteractions(paymentRepository);
+    }
+
+    @Test
+    void findByAccountIdReturnsPageForOwnAccount() {
+        UUID accountId = UUID.randomUUID();
+        Account account = new Account(userId, "Bob", CURRENCY);
+        when(accountService.getOwnedAccount(accountId, userId)).thenReturn(account);
+
+        Payment payment = Payment.create(accountId, UUID.randomUUID(), new BigDecimal("10.00"),
+                PaymentType.TRANSFER, Instant.parse("2026-12-05T10:00:00Z"));
+        Page<Payment> page = new PageImpl<>(List.of(payment));
+        when(paymentRepository.getAllPaymentsByAccountId(eq(accountId), any(Pageable.class))).thenReturn(page);
+
+        Page<Payment> result = paymentService.findByAccountId(accountId, userId, PageRequest.of(0, 20));
+
+        assertThat(result.getContent()).containsExactly(payment);
     }
 }

@@ -40,7 +40,7 @@ public class AccountController {
     @GetMapping("/{accountId}")
     public AccountResponse get(@PathVariable UUID accountId, @AuthenticationPrincipal Jwt jwt) {
         UUID ownerId = UUID.fromString(jwt.getSubject());
-        return AccountResponse.from(accountService.getOwnedAccount(ownerId, accountId));
+        return AccountResponse.from(accountService.getOwnedAccount(accountId, ownerId));
     }
 
     @GetMapping("/{accountId}/payments")
@@ -53,7 +53,7 @@ public class AccountController {
 
     @GetMapping
     public PageResponse<AccountResponse> getAccounts(@PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable, @AuthenticationPrincipal Jwt jwt) {
-        UUID userId =  UUID.fromString(jwt.getSubject());
+        UUID userId = UUID.fromString(jwt.getSubject());
         Page<Account> accounts = accountService.findOwnedAccounts(userId, pageable);
         return PageResponse.from(accounts.map(AccountResponse::from));
     }

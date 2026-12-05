@@ -7,6 +7,9 @@ import dev.kolombetm.payflow.account.InsufficientFundsException;
 import dev.kolombetm.payflow.payment.CreateDepositRequest;
 import dev.kolombetm.payflow.payment.CreatePaymentRequest;
 import dev.kolombetm.payflow.payment.PaymentService;
+import dev.kolombetm.payflow.user.AppUser;
+import dev.kolombetm.payflow.user.UserRole;
+import dev.kolombetm.payflow.user.UserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,14 +34,17 @@ public class ReconciliationServiceTest {
     private PaymentService paymentService;
     @Autowired
     private ReconciliationService reconciliationService;
+    @Autowired
+    private UserService userService;
 
     private Account fromAccount;
     private Account toAccount;
 
     @BeforeEach
     void setUp() {
-        fromAccount = accountService.createAccount(new CreateAccountRequest("Max", Currency.getInstance("EUR")));
-        toAccount = accountService.createAccount(new CreateAccountRequest("Rick", Currency.getInstance("EUR")));
+        AppUser user = userService.createUser("user@test" + UUID.randomUUID() + ".com", "password123", UserRole.USER);
+        fromAccount = accountService.createAccount(user.getId(), new CreateAccountRequest("Max", Currency.getInstance("EUR")));
+        toAccount = accountService.createAccount(user.getId(), new CreateAccountRequest("Rick", Currency.getInstance("EUR")));
     }
 
     @Test
