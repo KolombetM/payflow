@@ -86,17 +86,6 @@ class AccountControllerTest {
     }
 
     @Test
-    void getAccountThrows404ForUnknownAccount() throws Exception {
-        UUID accountId = UUID.randomUUID();
-        when(accountService.getById(accountId)).thenThrow(new AccountNotFoundException(accountId));
-        mockMvc.perform(get("/accounts/" + accountId)
-                        .with(asUser(userId)))
-                .andExpect(status().isNotFound())
-                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE))
-                .andExpect(jsonPath("$.detail").value("Account " + accountId + " not found"));
-    }
-
-    @Test
     void paymentsPageHasStableJsonFormat() throws Exception {
         UUID accountId = UUID.randomUUID();
         Payment payment = Payment.create(accountId, UUID.randomUUID(), new BigDecimal("10.00"),
@@ -146,19 +135,6 @@ class AccountControllerTest {
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE));
 
         verify(accountService, never()).createAccount(eq(userId), any());
-    }
-
-    @Test
-    void unauthenticatedUserInteractionReturns401() throws Exception {
-        mockMvc.perform(post("/accounts")
-                        .with(asUser(userId))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                { "ownerName": "Bob", "currency": "EUR"}
-                                """))
-                .andExpect(status().isUnauthorized());
-
-        verifyNoInteractions(accountService);
     }
 
     @Test

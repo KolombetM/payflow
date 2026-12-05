@@ -1,6 +1,7 @@
 package dev.kolombetm.payflow.payment;
 
 import dev.kolombetm.payflow.account.Account;
+import dev.kolombetm.payflow.account.AccountNotFoundException;
 import dev.kolombetm.payflow.account.AccountService;
 import dev.kolombetm.payflow.idempotency.IdempotencyKey;
 import dev.kolombetm.payflow.idempotency.IdempotencyRepository;
@@ -13,6 +14,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageRequest;
 
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -39,6 +41,8 @@ public class PaymentServiceTest {
     @Mock
     CurrencyLimitsRepository currencyLimitsRepository;
 
+    private final UUID userId = UUID.randomUUID();
+
     PaymentService paymentService;
 
     final Currency CURRENCY = Currency.getInstance("EUR");
@@ -52,7 +56,7 @@ public class PaymentServiceTest {
 
     @Test
     void sameAccountTransferThrowsException() {
-        Account account = new Account("Bob", CURRENCY);
+        Account account = new Account(userId,"Bob", CURRENCY);
 
         when(accountService.getByIdForUpdate(account.getId())).thenReturn(account);
 
@@ -65,8 +69,8 @@ public class PaymentServiceTest {
 
     @Test
     void paymentWithDifferentCurrencyThrowsException() {
-        Account account = new Account("Bob", CURRENCY);
-        Account account2 = new Account("Max", Currency.getInstance("CAD"));
+        Account account = new Account(userId, "Bob", CURRENCY);
+        Account account2 = new Account(userId,"Max", Currency.getInstance("CAD"));
 
         when(accountService.getByIdForUpdate(account.getId())).thenReturn(account);
         when(accountService.getByIdForUpdate(account2.getId())).thenReturn(account2);
@@ -81,8 +85,8 @@ public class PaymentServiceTest {
 
     @Test
     void paymentExceedsPerTransactionLimitExceptionIsThrown() {
-        Account bob = new Account("Bob", CURRENCY);
-        Account max = new Account("Max", CURRENCY);
+        Account bob = new Account(userId,"Bob", CURRENCY);
+        Account max = new Account(userId,"Max", CURRENCY);
 
         when(currencyLimitsRepository.findByCode(CURRENCY)).thenReturn(Optional.of(new CurrencyLimit(CURRENCY, new BigDecimal("2500.00"), new BigDecimal("1000.00"))));
         when(accountService.getByIdForUpdate(bob.getId())).thenReturn(bob);
@@ -98,8 +102,8 @@ public class PaymentServiceTest {
 
     @Test
     void successfulPayment() {
-        Account bob = new Account("Bob", CURRENCY);
-        Account max = new Account("Max", CURRENCY);
+        Account bob = new Account(userId,"Bob", CURRENCY);
+        Account max = new Account(userId,"Max", CURRENCY);
         BigDecimal amount = new BigDecimal("1000.00");
         when(currencyLimitsRepository.findByCode(CURRENCY)).thenReturn(Optional.of(new CurrencyLimit(CURRENCY, new BigDecimal("2500.00"), new BigDecimal("1000.00"))));
         String idempotencyKey = UUID.randomUUID().toString();
@@ -133,5 +137,18 @@ public class PaymentServiceTest {
         verify(accountService).withdraw(bob.getId(), amount);
         verify(accountService).deposit(max.getId(), amount);
         verify(ledgerService).record(payment);
+    }
+
+    @Test
+    void findByAccountIdThrowsForForeignAccount() {
+        UUID accountId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        when(accountService.getOwnedAccount(accountId, userId))
+                .thenThrow(new AccountNotFoundException(accountId));
+
+        assertThatThrownBy(() -> paymentService.findByAccountId(accountId, userId, PageRequest.of(0, 20)))
+                .isInstanceOf(AccountNotFoundException.class);
+
+        verifyNoInteractions(paymentRepository);
     }
 }

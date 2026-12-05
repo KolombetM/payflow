@@ -125,7 +125,7 @@ public class PaymentService {
 
     @Transactional(readOnly = true)
     public Page<Payment> findByAccountId(UUID accountId, UUID ownerId, Pageable pageable) {
-        accountService.getOwnedAccount(ownerId, accountId);
+        accountService.getOwnedAccount(accountId, ownerId);
 
 //        Guarantee the order of payments created at the same time
         Pageable stable = PageRequest.of(
