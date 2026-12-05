@@ -74,7 +74,7 @@ public class AccountService {
     }
 
     @Transactional(readOnly = true)
-    public Account getOwnedAccount(UUID ownerId, UUID accountId) {
+    public Account getOwnedAccount(UUID accountId, UUID ownerId) {
         return accountRepository.findByIdAndOwnerId(accountId, ownerId).orElseThrow(() -> new AccountNotFoundException(accountId));
     }
 

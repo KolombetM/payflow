@@ -46,16 +46,15 @@ public class AccountController {
     @GetMapping("/{accountId}/payments")
     public PageResponse<PaymentResponse> getPayments(@PathVariable UUID accountId, @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable, @AuthenticationPrincipal Jwt jwt) {
         UUID ownerId = UUID.fromString(jwt.getSubject());
-        // Check if user owns account. Throws 404 if not
-        accountService.getOwnedAccount(ownerId, accountId);
-        Page<Payment> payments = paymentService.findByAccountId(accountId, pageable);
+
+        Page<Payment> payments = paymentService.findByAccountId(accountId, ownerId, pageable);
         return PageResponse.from(payments.map(PaymentResponse::from));
     }
 
     @GetMapping
-    public PageResponse<AccountResponse> getAccounts( @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable, @AuthenticationPrincipal Jwt jwt) {
-        UUID realOwner =  UUID.fromString(jwt.getSubject());
-        Page<Account> accounts = accountService.findOwnedAccounts(realOwner, pageable);
+    public PageResponse<AccountResponse> getAccounts(@PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable, @AuthenticationPrincipal Jwt jwt) {
+        UUID userId =  UUID.fromString(jwt.getSubject());
+        Page<Account> accounts = accountService.findOwnedAccounts(userId, pageable);
         return PageResponse.from(accounts.map(AccountResponse::from));
     }
 }

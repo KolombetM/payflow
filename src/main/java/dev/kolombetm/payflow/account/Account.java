@@ -3,6 +3,7 @@ package dev.kolombetm.payflow.account;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.Currency;
 import java.util.UUID;
 @Entity
@@ -16,6 +17,8 @@ public class Account {
     private Currency currency;
     @Enumerated(EnumType.STRING)
     private AccountType type;
+    @Column(insertable = false, updatable = false)
+    private Instant createdAt;
 
     @Version
     private Long version;
