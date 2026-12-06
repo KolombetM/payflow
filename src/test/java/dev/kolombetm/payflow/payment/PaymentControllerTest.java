@@ -1,6 +1,5 @@
 package dev.kolombetm.payflow.payment;
 
-import dev.kolombetm.payflow.account.Account;
 import dev.kolombetm.payflow.account.AccountService;
 import dev.kolombetm.payflow.account.InsufficientFundsException;
 import dev.kolombetm.payflow.security.SecurityConfig;
@@ -10,8 +9,6 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
-import org.springframework.security.test.context.support.WithAnonymousUser;
-import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
@@ -25,7 +22,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(PaymentController.class)
@@ -65,6 +62,8 @@ class PaymentControllerTest {
                 .andExpect(status().isCreated())
                 .andExpect(header().string("Location", "/payments/" + payment.getId()))
                 .andExpect(jsonPath("$.amount").value(50.00));
+
+        verify(paymentService).createPayment(any(), any(), eq(userId));
     }
 
     @Test
@@ -142,7 +141,6 @@ class PaymentControllerTest {
     }
 
     @Test
-    @WithAnonymousUser
     void unauthenticatedUserInteractionReturns401() throws Exception {
         UUID from = UUID.randomUUID();
         UUID to = UUID.randomUUID();
@@ -156,5 +154,32 @@ class PaymentControllerTest {
                 .andExpect(status().isUnauthorized());
 
         verifyNoInteractions(paymentService);
+    }
+
+    @Test
+    void getPaymentReturnsPayment() throws Exception {
+        UUID from = UUID.randomUUID();
+        UUID to = UUID.randomUUID();
+        Payment payment = Payment.create(from, to, new BigDecimal("10.00"), PaymentType.TRANSFER, Instant.now());
+        when(paymentService.getById(any(), any())).thenReturn(payment);
+
+        mockMvc.perform(get("/payments/{id}", payment.getId())
+                .with(asUser(userId)))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void depositReturns201WhenDepositedMoney() throws Exception {
+        Payment deposit = Payment.create(UUID.randomUUID(), UUID.randomUUID(), new BigDecimal("10.00"), PaymentType.DEPOSIT, Instant.now());
+        when(paymentService.createDeposit(any(), any(), any())).thenReturn(deposit);
+
+        mockMvc.perform(post("/payments/deposits")
+                .header("Idempotency-Key", "key-1")
+                .contentType(MediaType.APPLICATION_JSON)
+                .with(asUser(userId))
+                .content("""
+                        { "accountId": "%s", "amount": "%s" }
+                        """.formatted(UUID.randomUUID(), "10.00")))
+                .andExpect(status().isCreated());
     }
 }

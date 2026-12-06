@@ -52,13 +52,21 @@ Idempotency-Key: {{$random.uuid}}
 
 {"fromAccountId": "{{toAccount}}", "toAccountId": "{{fromAccount}}", "amount": "500"}
 
-### Transfer from system account EXTERNAL — 422
+### Transfer from system account EXTERNAL — 404
 POST {{host}}/payments
 Content-Type: application/json
 Authorization: Bearer {{authToken}}
 Idempotency-Key: {{$random.uuid}}
 
 {"fromAccountId": "00000000-0000-0000-0000-000000000001", "toAccountId": "{{toAccount}}", "amount": "100"}
+
+### Transfer to system account EXTERNAL — 422
+POST {{host}}/payments
+Content-Type: application/json
+Authorization: Bearer {{authToken}}
+Idempotency-Key: {{$random.uuid}}
+
+{"fromAccountId": "{{fromAccount}}", "toAccountId": "00000000-0000-0000-0000-000000000001", "amount": "100"}
 
 ### Transfer with zero amount — 400
 POST {{host}}/payments
