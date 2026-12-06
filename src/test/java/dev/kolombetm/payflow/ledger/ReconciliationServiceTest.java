@@ -39,34 +39,35 @@ public class ReconciliationServiceTest {
 
     private Account fromAccount;
     private Account toAccount;
+    private AppUser user;
 
     @BeforeEach
     void setUp() {
-        AppUser user = userService.createUser("user@test" + UUID.randomUUID() + ".com", "password123", UserRole.USER);
+        user = userService.createUser("user@test" + UUID.randomUUID() + ".com", "password123", UserRole.USER);
         fromAccount = accountService.createAccount(user.getId(), new CreateAccountRequest("Max", Currency.getInstance("EUR")));
         toAccount = accountService.createAccount(user.getId(), new CreateAccountRequest("Rick", Currency.getInstance("EUR")));
     }
 
     @Test
     void deposit() {
-        paymentService.createDeposit(new CreateDepositRequest(fromAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString());
+        paymentService.createDeposit(new CreateDepositRequest(fromAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString(), user.getId());
         ReconciliationReport report = reconciliationService.check();
         assertThat(report.isConsistent()).isTrue();
     }
 
     @Test
     void transfer() {
-        paymentService.createDeposit(new CreateDepositRequest(fromAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString());
-        paymentService.createPayment(new CreatePaymentRequest(fromAccount.getId(), toAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString());
+        paymentService.createDeposit(new CreateDepositRequest(fromAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString(), user.getId());
+        paymentService.createPayment(new CreatePaymentRequest(fromAccount.getId(), toAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString(), user.getId());
         assertThat(reconciliationService.check().isConsistent()).isTrue();
     }
 
     @Test
     void declinedTransfer() {
-        paymentService.createDeposit(new CreateDepositRequest(fromAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString());
-        paymentService.createPayment(new CreatePaymentRequest(fromAccount.getId(), toAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString());
+        paymentService.createDeposit(new CreateDepositRequest(fromAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString(), user.getId());
+        paymentService.createPayment(new CreatePaymentRequest(fromAccount.getId(), toAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString(), user.getId());
         try {
-            paymentService.createPayment(new CreatePaymentRequest(fromAccount.getId(), toAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString());
+            paymentService.createPayment(new CreatePaymentRequest(fromAccount.getId(), toAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString(), user.getId());
         } catch (InsufficientFundsException _) {}
         assertThat(reconciliationService.check().isConsistent()).isTrue();
     }

@@ -82,4 +82,9 @@ public class AccountService {
     public Page<Account> findOwnedAccounts(UUID ownerId, Pageable pageable) {
         return accountRepository.findByOwnerId(ownerId, pageable);
     }
+
+    @Transactional(readOnly = true)
+    public boolean isOwner(UUID accountId, UUID ownerId) {
+        return accountRepository.existsByIdAndOwnerId(accountId, ownerId);
+    }
 }

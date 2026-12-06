@@ -45,7 +45,7 @@ class AccountControllerTest {
 
     private final UUID userId = UUID.randomUUID();
 
-    private static RequestPostProcessor asUser(UUID userId) {
+    private RequestPostProcessor asUser(UUID userId) {
         return jwt().jwt(j -> j.subject(userId.toString()));
     }
 

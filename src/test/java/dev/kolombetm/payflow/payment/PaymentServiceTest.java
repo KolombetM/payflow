@@ -63,9 +63,10 @@ public class PaymentServiceTest {
         Account account = new Account(userId,"Bob", CURRENCY);
 
         when(accountService.getByIdForUpdate(account.getId())).thenReturn(account);
+        when(accountService.isOwner(any(), any())).thenReturn(true);
 
         assertThatThrownBy(() ->
-                paymentService.createPayment(new CreatePaymentRequest(account.getId(), account.getId(), new BigDecimal("1000")), UUID.randomUUID().toString())
+                paymentService.createPayment(new CreatePaymentRequest(account.getId(), account.getId(), new BigDecimal("1000")), UUID.randomUUID().toString(), userId)
         ).isInstanceOf(SameAccountTransferException.class);
         verify(accountService, never()).withdraw(any(), any());
         verifyNoInteractions(ledgerService);
@@ -78,9 +79,10 @@ public class PaymentServiceTest {
 
         when(accountService.getByIdForUpdate(account.getId())).thenReturn(account);
         when(accountService.getByIdForUpdate(account2.getId())).thenReturn(account2);
+        when(accountService.isOwner(any(), any())).thenReturn(true);
 
         assertThatThrownBy(() ->
-                paymentService.createPayment(new CreatePaymentRequest(account.getId(), account2.getId(), new BigDecimal("1000")), UUID.randomUUID().toString())
+                paymentService.createPayment(new CreatePaymentRequest(account.getId(), account2.getId(), new BigDecimal("1000")), UUID.randomUUID().toString(), userId)
         ).isInstanceOf(DifferentCurrencyException.class);
         verify(accountService, never()).withdraw(any(), any());
         verify(accountService, never()).deposit(any(), any());
@@ -95,9 +97,10 @@ public class PaymentServiceTest {
         when(currencyLimitsRepository.findByCode(CURRENCY)).thenReturn(Optional.of(new CurrencyLimit(CURRENCY, new BigDecimal("2500.00"), new BigDecimal("1000.00"))));
         when(accountService.getByIdForUpdate(bob.getId())).thenReturn(bob);
         when(accountService.getByIdForUpdate(max.getId())).thenReturn(max);
+        when(accountService.isOwner(any(), any())).thenReturn(true);
 
         assertThatThrownBy(() ->
-                paymentService.createPayment(new CreatePaymentRequest(bob.getId(), max.getId(), new BigDecimal("1000.01")), UUID.randomUUID().toString())
+                paymentService.createPayment(new CreatePaymentRequest(bob.getId(), max.getId(), new BigDecimal("1000.01")), UUID.randomUUID().toString(), userId)
         ).isInstanceOf(PaymentExceedsPerTransactionLimitException.class);
         verify(accountService, never()).withdraw(any(), any());
         verify(accountService, never()).deposit(any(), any());
@@ -114,11 +117,12 @@ public class PaymentServiceTest {
 
         when(accountService.getByIdForUpdate(bob.getId())).thenReturn(bob);
         when(accountService.getByIdForUpdate(max.getId())).thenReturn(max);
+        when(accountService.isOwner(any(), any())).thenReturn(true);
 
         when(paymentRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(paymentRepository.sumSpentSince(any(), any(), any(), any())).thenReturn(BigDecimal.ZERO);
 
-        Payment result = paymentService.createPayment(new CreatePaymentRequest(bob.getId(), max.getId(), amount), idempotencyKey);
+        Payment result = paymentService.createPayment(new CreatePaymentRequest(bob.getId(), max.getId(), amount), idempotencyKey, userId);
 
         ArgumentCaptor<IdempotencyKey> keyCaptor = ArgumentCaptor.forClass(IdempotencyKey.class);
         verify(idempotencyRepository).save(keyCaptor.capture());
@@ -170,5 +174,59 @@ public class PaymentServiceTest {
         Page<Payment> result = paymentService.findByAccountId(accountId, userId, PageRequest.of(0, 20));
 
         assertThat(result.getContent()).containsExactly(payment);
+    }
+
+    @Test
+    void paymentFormAccountThatInitiatorDoesNotOwnReturnsError() {
+        Account account = new Account(userId,"Bob", CURRENCY);
+
+        assertThatThrownBy(() ->
+                paymentService.createPayment(new CreatePaymentRequest(account.getId(), account.getId(), new BigDecimal("1000")), UUID.randomUUID().toString(), UUID.randomUUID())
+        ).isInstanceOf(AccountNotFoundException.class);
+
+        verify(accountService, never()).withdraw(any(), any());
+        verifyNoInteractions(ledgerService);
+    }
+
+    @Test
+    void getByIdReturnsExceptionIfInitiatorUserIsNotPartOfThePayment() {
+        Payment payment = Payment.create(UUID.randomUUID(), UUID.randomUUID(), new BigDecimal("10.00"),
+                PaymentType.TRANSFER, Instant.parse("2026-12-05T10:00:00Z"));
+        when(paymentRepository.findById(payment.getId())).thenReturn(Optional.of(payment));
+
+        assertThatThrownBy(() ->
+                paymentService.getById(payment.getId(), UUID.randomUUID())
+        ).isInstanceOf(PaymentNotFoundException.class);
+    }
+
+    @Test
+    void getByIdReturnsPaymentWhenInitiatorIsPartOfThePaymentAsFromAccount() {
+        UUID userIdFrom = UUID.randomUUID();
+        UUID userIdTo = UUID.randomUUID();
+        Account fromAccount = new Account(userIdFrom,"Bob", CURRENCY);
+        Account toAccount = new Account(userIdTo,"Max", CURRENCY);
+        Payment payment = Payment.create(fromAccount.getId(), toAccount.getId(), new BigDecimal("10.00"),
+                PaymentType.TRANSFER, Instant.parse("2026-12-05T10:00:00Z"));
+
+        when(paymentRepository.findById(payment.getId())).thenReturn(Optional.of(payment));
+        when(accountService.isOwner(fromAccount.getId(), userIdFrom)).thenReturn(true);
+
+        assertThat(paymentService.getById(payment.getId(), userIdFrom)).isEqualTo(payment);
+    } @Test
+
+
+    void getByIdReturnsPaymentWhenInitiatorIsPartOfThePaymentAsToAccount() {
+        UUID userIdFrom = UUID.randomUUID();
+        UUID userIdTo = UUID.randomUUID();
+        Account fromAccount = new Account(userIdFrom,"Bob", CURRENCY);
+        Account toAccount = new Account(userIdTo,"Max", CURRENCY);
+        Payment payment = Payment.create(fromAccount.getId(), toAccount.getId(), new BigDecimal("10.00"),
+                PaymentType.TRANSFER, Instant.parse("2026-12-05T10:00:00Z"));
+
+        when(paymentRepository.findById(payment.getId())).thenReturn(Optional.of(payment));
+        when(accountService.isOwner(fromAccount.getId(), userIdTo)).thenReturn(false);
+        when(accountService.isOwner(toAccount.getId(), userIdTo)).thenReturn(true);
+
+        assertThat(paymentService.getById(payment.getId(), userIdTo)).isEqualTo(payment);
     }
 }

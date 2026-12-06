@@ -27,4 +27,6 @@ public interface AccountRepository extends JpaRepository<Account, UUID> {
     Page<Account> findByOwnerId(UUID ownerId, Pageable pageable);
 
     boolean existsByTypeAndCurrency(AccountType type, Currency currency);
+
+    boolean existsByIdAndOwnerId(UUID id, UUID ownerId);
 }

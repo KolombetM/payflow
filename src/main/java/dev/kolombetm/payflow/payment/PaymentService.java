@@ -1,6 +1,7 @@
 package dev.kolombetm.payflow.payment;
 
 import dev.kolombetm.payflow.account.Account;
+import dev.kolombetm.payflow.account.AccountNotFoundException;
 import dev.kolombetm.payflow.account.AccountService;
 import dev.kolombetm.payflow.account.AccountType;
 import dev.kolombetm.payflow.idempotency.IdempotencyKey;
@@ -47,7 +48,12 @@ public class PaymentService {
     }
 
     @Transactional
-    public Payment createPayment(CreatePaymentRequest request, String idempotencyKey) {
+    public Payment createPayment(CreatePaymentRequest request, String idempotencyKey, UUID userId) {
+        // Check if account owner is the initiator of request
+        if (!accountService.isOwner(request.fromAccountId(), userId)) {
+            throw new AccountNotFoundException(request.fromAccountId());
+        }
+
         LockedAccounts accounts = lockInOrder(request.fromAccountId(), request.toAccountId());
 
         Optional<Payment> existingPayment = findExistingPayment(
@@ -81,7 +87,12 @@ public class PaymentService {
     }
 
     @Transactional
-    public Payment createDeposit(CreateDepositRequest request, String idempotencyKey) {
+    public Payment createDeposit(CreateDepositRequest request, String idempotencyKey, UUID userId) {
+        // Check if account owner is the initiator of request
+        if (!accountService.isOwner(request.accountId(), userId)) {
+            throw new AccountNotFoundException(request.accountId());
+        }
+
         Currency accountCurrency = accountService.getCurrency(request.accountId());
         UUID externalAccountId = accountService.getExternalAccountId(accountCurrency);
         LockedAccounts accounts = lockInOrder(externalAccountId, request.accountId());
@@ -105,8 +116,13 @@ public class PaymentService {
     }
 
     @Transactional(readOnly = true)
-    public Payment getById(UUID id) {
-        return findById(id).orElseThrow(() -> new PaymentNotFoundException(id));
+    public Payment getById(UUID paymentId, UUID userId) {
+        Payment payment = findById(paymentId).orElseThrow(() -> new PaymentNotFoundException(paymentId));
+        if (!accountService.isOwner(payment.getFromAccountId(), userId)
+                && !accountService.isOwner(payment.getToAccountId(), userId)) {
+            throw new PaymentNotFoundException(paymentId);
+        }
+        return payment;
     }
 
     private BigDecimal getSpentToday(UUID accountId) {

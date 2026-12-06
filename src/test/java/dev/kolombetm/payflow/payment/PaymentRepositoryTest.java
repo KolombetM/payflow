@@ -3,11 +3,9 @@ package dev.kolombetm.payflow.payment;
 import dev.kolombetm.payflow.TestcontainersConfiguration;
 import dev.kolombetm.payflow.account.Account;
 import dev.kolombetm.payflow.account.AccountRepository;
-import dev.kolombetm.payflow.account.CreateAccountRequest;
 import dev.kolombetm.payflow.user.AppUser;
 import dev.kolombetm.payflow.user.AppUserRepository;
 import dev.kolombetm.payflow.user.UserRole;
-import dev.kolombetm.payflow.user.UserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,9 +19,7 @@ import org.springframework.data.domain.Sort;
 
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.Currency;
-import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.*;

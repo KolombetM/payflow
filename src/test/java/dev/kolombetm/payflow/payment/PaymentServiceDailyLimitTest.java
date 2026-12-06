@@ -48,6 +48,7 @@ public class PaymentServiceDailyLimitTest {
 
     private Account fromAccount;
     private Account toAccount;
+    private AppUser user;
 
     @TestConfiguration
     static class TestClockConfig {
@@ -63,29 +64,29 @@ public class PaymentServiceDailyLimitTest {
     void setUp() {
         clock.setInstant(Instant.parse("2026-11-14T10:00:00Z"));
         jdbcTemplate.update("update currency_limits set daily_limit = 2500, per_transaction_limit = 1000 where code = 'EUR'");
-        AppUser user = userService.createUser("test@email" + UUID.randomUUID() + ".com", "password123", UserRole.USER);
+        user = userService.createUser("test@email" + UUID.randomUUID() + ".com", "password123", UserRole.USER);
         CurrencyLimit limits = currencyLimitsRepository.findByCode(Currency.getInstance("EUR")).orElseThrow(IllegalStateException::new);
         fromAccount = accountService.createAccount(user.getId(), new CreateAccountRequest("Bob", limits.getCode()));
         toAccount = accountService.createAccount(user.getId(), new CreateAccountRequest("Rick", limits.getCode()));
-        paymentService.createDeposit(new CreateDepositRequest(fromAccount.getId(), new BigDecimal("5000")), UUID.randomUUID().toString());
+        paymentService.createDeposit(new CreateDepositRequest(fromAccount.getId(), new BigDecimal("5000")), UUID.randomUUID().toString(), user.getId());
     }
 
 
     @Test
     void paymentUpToExactlyTheDailyLimitIsAllowed() {
-        paymentService.createPayment(new CreatePaymentRequest(fromAccount.getId(), toAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString());
-        paymentService.createPayment(new CreatePaymentRequest(fromAccount.getId(), toAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString());
-        Payment payment = paymentService.createPayment(new CreatePaymentRequest(fromAccount.getId(), toAccount.getId(), new BigDecimal("500")), UUID.randomUUID().toString());
+        paymentService.createPayment(new CreatePaymentRequest(fromAccount.getId(), toAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString(), user.getId());
+        paymentService.createPayment(new CreatePaymentRequest(fromAccount.getId(), toAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString(), user.getId());
+        Payment payment = paymentService.createPayment(new CreatePaymentRequest(fromAccount.getId(), toAccount.getId(), new BigDecimal("500")), UUID.randomUUID().toString(), user.getId());
 
         assertThat(payment.getStatus()).isEqualTo(PaymentStatus.COMPLETED);
     }
 
     @Test
     void paymentOverTheDailyLimitIsDeclined() {
-        paymentService.createPayment(new CreatePaymentRequest(fromAccount.getId(), toAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString());
-        paymentService.createPayment(new CreatePaymentRequest(fromAccount.getId(), toAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString());
+        paymentService.createPayment(new CreatePaymentRequest(fromAccount.getId(), toAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString(), user.getId());
+        paymentService.createPayment(new CreatePaymentRequest(fromAccount.getId(), toAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString(), user.getId());
         assertThatThrownBy(() ->
-            paymentService.createPayment(new CreatePaymentRequest(fromAccount.getId(), toAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString())
+            paymentService.createPayment(new CreatePaymentRequest(fromAccount.getId(), toAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString(), user.getId())
         )
         .isInstanceOf(DailyLimitExceededException.class);
     }
@@ -94,11 +95,11 @@ public class PaymentServiceDailyLimitTest {
     void limitResetsAtMidnightUtc() {
         clock.setInstant(Instant.parse("2026-11-14T23:59:59Z"));
 
-        paymentService.createPayment(new CreatePaymentRequest(fromAccount.getId(), toAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString());
-        paymentService.createPayment(new CreatePaymentRequest(fromAccount.getId(), toAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString());
+        paymentService.createPayment(new CreatePaymentRequest(fromAccount.getId(), toAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString(), user.getId());
+        paymentService.createPayment(new CreatePaymentRequest(fromAccount.getId(), toAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString(), user.getId());
 
         clock.setInstant(Instant.parse("2026-11-15T00:00:00Z"));
-        Payment payment = paymentService.createPayment(new CreatePaymentRequest(fromAccount.getId(), toAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString());
+        Payment payment = paymentService.createPayment(new CreatePaymentRequest(fromAccount.getId(), toAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString(), user.getId());
         assertThat(payment.getStatus()).isEqualTo(PaymentStatus.COMPLETED);
     }
 
@@ -106,12 +107,12 @@ public class PaymentServiceDailyLimitTest {
     void paymentMadeExactlyAtMidnightCountsTowardsThatDay() {
         clock.setInstant(Instant.parse("2026-11-15T00:00:00Z"));
 
-        paymentService.createPayment(new CreatePaymentRequest(fromAccount.getId(), toAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString());
-        paymentService.createPayment(new CreatePaymentRequest(fromAccount.getId(), toAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString());
+        paymentService.createPayment(new CreatePaymentRequest(fromAccount.getId(), toAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString(), user.getId());
+        paymentService.createPayment(new CreatePaymentRequest(fromAccount.getId(), toAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString(), user.getId());
 
         clock.setInstant(Instant.parse("2026-11-15T12:00:00Z"));
         assertThatThrownBy(() ->
-            paymentService.createPayment(new CreatePaymentRequest(fromAccount.getId(), toAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString())
+            paymentService.createPayment(new CreatePaymentRequest(fromAccount.getId(), toAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString(), user.getId())
         )
         .isInstanceOf(DailyLimitExceededException.class);
     }

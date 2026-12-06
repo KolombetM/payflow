@@ -36,17 +36,18 @@ public class ConcurrentTransferTest {
 
     private Account fromAccount;
     private Account toAccount;
+    private AppUser user;
 
     @BeforeEach
     public void setup() {
-        AppUser user = userService.createUser("example@test" + UUID.randomUUID() + ".com", "password123", UserRole.USER);
+        user = userService.createUser("example@test" + UUID.randomUUID() + ".com", "password123", UserRole.USER);
         fromAccount = accountService.createAccount(user.getId(), new CreateAccountRequest("Bob", Currency.getInstance("EUR")));
         toAccount = accountService.createAccount(user.getId(), new CreateAccountRequest("John", Currency.getInstance("EUR")));
     }
 
     @Test
     void twoConcurrentTransfersCannotOverdraw() throws Exception {
-        paymentService.createDeposit(new CreateDepositRequest(fromAccount.getId(), new BigDecimal("100")), UUID.randomUUID().toString());
+        paymentService.createDeposit(new CreateDepositRequest(fromAccount.getId(), new BigDecimal("100")), UUID.randomUUID().toString(), user.getId());
         ExecutorService pool = Executors.newFixedThreadPool(2);
         CountDownLatch start = new CountDownLatch(1);
 
@@ -68,8 +69,8 @@ public class ConcurrentTransferTest {
 
     @Test
     void twoConcurrentTransfersDeadLock() throws Exception {
-        paymentService.createDeposit(new CreateDepositRequest(fromAccount.getId(), new BigDecimal("100")), UUID.randomUUID().toString());
-        paymentService.createDeposit(new CreateDepositRequest(toAccount.getId(), new BigDecimal("100")), UUID.randomUUID().toString());
+        paymentService.createDeposit(new CreateDepositRequest(fromAccount.getId(), new BigDecimal("100")), UUID.randomUUID().toString(), user.getId());
+        paymentService.createDeposit(new CreateDepositRequest(toAccount.getId(), new BigDecimal("100")), UUID.randomUUID().toString(), user.getId());
         ExecutorService pool = Executors.newFixedThreadPool(2);
         CountDownLatch start = new CountDownLatch(1);
 
@@ -93,7 +94,7 @@ public class ConcurrentTransferTest {
         return () -> {
             start.await();
             try {
-                paymentService.createPayment(new CreatePaymentRequest(from, to, amount), UUID.randomUUID().toString());
+                paymentService.createPayment(new CreatePaymentRequest(from, to, amount), UUID.randomUUID().toString(), user.getId());
                 return "OK";
             } catch (Exception e) {
                 return e.getClass().getSimpleName() + ": " + e.getMessage();
