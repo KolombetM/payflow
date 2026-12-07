@@ -63,7 +63,7 @@ class PaymentControllerTest {
                 .andExpect(header().string("Location", "/payments/" + payment.getId()))
                 .andExpect(jsonPath("$.amount").value(50.00));
 
-        verify(paymentService).createPayment(any(), any(), any());
+        verify(paymentService).createPayment(any(), any(), eq(userId));
     }
 
     @Test

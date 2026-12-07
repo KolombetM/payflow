@@ -1,7 +1,6 @@
 package dev.kolombetm.payflow.idempotency;
 
 import jakarta.persistence.*;
-import jakarta.validation.constraints.Size;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -10,13 +9,13 @@ import java.util.UUID;
 @Table(name="idempotency_keys")
 public class IdempotencyKey {
     @EmbeddedId
-    private IdempotencyKeyId key;
+    private IdempotencyKeyId id;
     private UUID paymentId;
     private Instant createdAt;
 
     protected IdempotencyKey() {}
-    public IdempotencyKey(UUID userId, String key, UUID paymentId, Instant createdAt) {
-        this.key = new IdempotencyKeyId(userId, key);
+    public IdempotencyKey(UUID userId, String id, UUID paymentId, Instant createdAt) {
+        this.id = new IdempotencyKeyId(userId, id);
         this.paymentId = paymentId;
         this.createdAt = createdAt;
     }
@@ -25,8 +24,8 @@ public class IdempotencyKey {
         return paymentId;
     }
 
-    public IdempotencyKeyId getKey() {
-        return key;
+    public IdempotencyKeyId getId() {
+        return id;
     }
 
     public Instant getCreatedAt() {

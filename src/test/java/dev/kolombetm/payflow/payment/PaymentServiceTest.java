@@ -63,7 +63,7 @@ public class PaymentServiceTest {
         Account account = new Account(userId, "Bob", CURRENCY);
 
         when(accountService.getByIdForUpdate(account.getId())).thenReturn(account);
-        when(accountService.isOwner(any(), any())).thenReturn(true);
+        when(accountService.isOwner(account.getId(), userId)).thenReturn(true);
 
         assertThatThrownBy(() ->
                 paymentService.createPayment(new CreatePaymentRequest(account.getId(), account.getId(), new BigDecimal("1000")), UUID.randomUUID().toString(), userId)
@@ -79,7 +79,7 @@ public class PaymentServiceTest {
 
         when(accountService.getByIdForUpdate(account.getId())).thenReturn(account);
         when(accountService.getByIdForUpdate(account2.getId())).thenReturn(account2);
-        when(accountService.isOwner(any(), any())).thenReturn(true);
+        when(accountService.isOwner(account.getId(), userId)).thenReturn(true);
 
         assertThatThrownBy(() ->
                 paymentService.createPayment(new CreatePaymentRequest(account.getId(), account2.getId(), new BigDecimal("1000")), UUID.randomUUID().toString(), userId)
@@ -97,7 +97,7 @@ public class PaymentServiceTest {
         when(currencyLimitsRepository.findByCode(CURRENCY)).thenReturn(Optional.of(new CurrencyLimit(CURRENCY, new BigDecimal("2500.00"), new BigDecimal("1000.00"))));
         when(accountService.getByIdForUpdate(bob.getId())).thenReturn(bob);
         when(accountService.getByIdForUpdate(max.getId())).thenReturn(max);
-        when(accountService.isOwner(any(), any())).thenReturn(true);
+        when(accountService.isOwner(bob.getId(), userId)).thenReturn(true);
 
         assertThatThrownBy(() ->
                 paymentService.createPayment(new CreatePaymentRequest(bob.getId(), max.getId(), new BigDecimal("1000.01")), UUID.randomUUID().toString(), userId)
@@ -117,7 +117,7 @@ public class PaymentServiceTest {
 
         when(accountService.getByIdForUpdate(bob.getId())).thenReturn(bob);
         when(accountService.getByIdForUpdate(max.getId())).thenReturn(max);
-        when(accountService.isOwner(any(), any())).thenReturn(true);
+        when(accountService.isOwner(bob.getId(), userId)).thenReturn(true);
 
         when(paymentRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(paymentRepository.sumSpentSince(any(), any(), any(), any())).thenReturn(BigDecimal.ZERO);
@@ -139,8 +139,8 @@ public class PaymentServiceTest {
         assertThat(payment.getStatus()).isEqualTo(PaymentStatus.COMPLETED);
         assertThat(payment.getCreatedAt()).isEqualTo(Instant.parse("2026-11-27T10:00:00Z"));
 
-        assertThat(keyCaptor.getValue().getKey().key()).isEqualTo(idempotencyKey);
-        assertThat(keyCaptor.getValue().getKey().userId()).isEqualTo(userId);
+        assertThat(keyCaptor.getValue().getId().key()).isEqualTo(idempotencyKey);
+        assertThat(keyCaptor.getValue().getId().userId()).isEqualTo(userId);
         assertThat(keyCaptor.getValue().getPaymentId()).isEqualTo(payment.getId());
 
         verify(accountService).withdraw(bob.getId(), amount);

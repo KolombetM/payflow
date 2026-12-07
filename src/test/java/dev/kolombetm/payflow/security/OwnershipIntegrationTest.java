@@ -82,6 +82,14 @@ public class OwnershipIntegrationTest {
         return JsonPath.read(response, "$.id");
     }
 
+    private BigDecimal getBalance(String token, String accountId) throws Exception {
+        String response = mockMvc.perform(get("/accounts/{id}", accountId)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        return new BigDecimal(JsonPath.read(response, "$.balance").toString());
+    }
+
     @BeforeEach
     public void setup() throws Exception {
         tokenA = registerAndLogin();
@@ -168,21 +176,36 @@ public class OwnershipIntegrationTest {
     @Test
     void paymentCreatedWithCorrectIdempotencyKeyWhenTwoUsersUseTheSameKeyString() throws Exception {
         String idempotencyKey = "Same-key-for-both-users";
-        mockMvc.perform(post("/payments")
+        BigDecimal balanceA = getBalance(tokenA, accountA);
+        BigDecimal balanceB = getBalance(tokenB, accountB);
+
+        String responseA = mockMvc.perform(post("/payments")
                         .header("Authorization", "Bearer " + tokenA)
                         .header("Idempotency-Key", idempotencyKey)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 { "fromAccountId": "%s", "toAccountId": "%s", "amount": 50.00 }
                                 """.formatted(accountA, accountB)))
-                .andExpect(status().isCreated());
-        mockMvc.perform(post("/payments")
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        String responseB = mockMvc.perform(post("/payments")
                         .header("Authorization", "Bearer " + tokenB)
                         .header("Idempotency-Key", idempotencyKey)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                { "fromAccountId": "%s", "toAccountId": "%s", "amount": 50.00 }
+                                { "fromAccountId": "%s", "toAccountId": "%s", "amount": 70.00 }
                                 """.formatted(accountB, accountA)))
-                .andExpect(status().isCreated());
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+
+        String responseAId = JsonPath.read(responseA, "$.id");
+        String responseBId = JsonPath.read(responseB, "$.id");
+        assertThat(responseAId).isNotEqualTo(responseBId);
+
+        BigDecimal newBalanceA = getBalance(tokenA, accountA);
+        BigDecimal newBalanceB = getBalance(tokenB, accountB);
+        assertThat(newBalanceA).isEqualByComparingTo(balanceA.add(new BigDecimal("20.00")));
+        assertThat(newBalanceB).isEqualByComparingTo(balanceA.subtract(new BigDecimal("20.00")));
+
     }
 }
