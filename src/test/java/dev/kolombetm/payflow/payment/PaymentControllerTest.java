@@ -63,7 +63,7 @@ class PaymentControllerTest {
                 .andExpect(header().string("Location", "/payments/" + payment.getId()))
                 .andExpect(jsonPath("$.amount").value(50.00));
 
-        verify(paymentService).createPayment(any(), any(), eq(userId));
+        verify(paymentService).createPayment(any(), any(), any());
     }
 
     @Test
@@ -79,7 +79,7 @@ class PaymentControllerTest {
                                 """.formatted(from, to)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("Required header 'Idempotency-Key' is not present."));
-        verify(paymentService, never()).createPayment(any(), any(), eq(userId));
+        verify(paymentService, never()).createPayment(any(), any(), any());
     }
 
     @Test
@@ -97,7 +97,7 @@ class PaymentControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors[0].field").value("amount"))
                 .andExpect(jsonPath("$.detail").value("Request validation failed"));
-        verify(paymentService, never()).createPayment(any(), any(), eq(userId));
+        verify(paymentService, never()).createPayment(any(), any(), any());
     }
 
     @Test

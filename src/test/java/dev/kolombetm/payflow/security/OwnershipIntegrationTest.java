@@ -164,4 +164,25 @@ public class OwnershipIntegrationTest {
                         .header("Authorization", "Bearer " + tokenA))
                 .andExpect(status().isOk());
     }
+
+    @Test
+    void paymentCreatedWithCorrectIdempotencyKeyWhenTwoUsersUseTheSameKeyString() throws Exception {
+        String idempotencyKey = "Same-key-for-both-users";
+        mockMvc.perform(post("/payments")
+                        .header("Authorization", "Bearer " + tokenA)
+                        .header("Idempotency-Key", idempotencyKey)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "fromAccountId": "%s", "toAccountId": "%s", "amount": 50.00 }
+                                """.formatted(accountA, accountB)))
+                .andExpect(status().isCreated());
+        mockMvc.perform(post("/payments")
+                        .header("Authorization", "Bearer " + tokenB)
+                        .header("Idempotency-Key", idempotencyKey)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "fromAccountId": "%s", "toAccountId": "%s", "amount": 50.00 }
+                                """.formatted(accountB, accountA)))
+                .andExpect(status().isCreated());
+    }
 }

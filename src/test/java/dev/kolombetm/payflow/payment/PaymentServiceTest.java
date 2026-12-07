@@ -60,7 +60,7 @@ public class PaymentServiceTest {
 
     @Test
     void sameAccountTransferThrowsException() {
-        Account account = new Account(userId,"Bob", CURRENCY);
+        Account account = new Account(userId, "Bob", CURRENCY);
 
         when(accountService.getByIdForUpdate(account.getId())).thenReturn(account);
         when(accountService.isOwner(any(), any())).thenReturn(true);
@@ -75,7 +75,7 @@ public class PaymentServiceTest {
     @Test
     void paymentWithDifferentCurrencyThrowsException() {
         Account account = new Account(userId, "Bob", CURRENCY);
-        Account account2 = new Account(userId,"Max", Currency.getInstance("CAD"));
+        Account account2 = new Account(userId, "Max", Currency.getInstance("CAD"));
 
         when(accountService.getByIdForUpdate(account.getId())).thenReturn(account);
         when(accountService.getByIdForUpdate(account2.getId())).thenReturn(account2);
@@ -91,8 +91,8 @@ public class PaymentServiceTest {
 
     @Test
     void paymentExceedsPerTransactionLimitExceptionIsThrown() {
-        Account bob = new Account(userId,"Bob", CURRENCY);
-        Account max = new Account(userId,"Max", CURRENCY);
+        Account bob = new Account(userId, "Bob", CURRENCY);
+        Account max = new Account(userId, "Max", CURRENCY);
 
         when(currencyLimitsRepository.findByCode(CURRENCY)).thenReturn(Optional.of(new CurrencyLimit(CURRENCY, new BigDecimal("2500.00"), new BigDecimal("1000.00"))));
         when(accountService.getByIdForUpdate(bob.getId())).thenReturn(bob);
@@ -109,8 +109,8 @@ public class PaymentServiceTest {
 
     @Test
     void successfulPayment() {
-        Account bob = new Account(userId,"Bob", CURRENCY);
-        Account max = new Account(userId,"Max", CURRENCY);
+        Account bob = new Account(userId, "Bob", CURRENCY);
+        Account max = new Account(userId, "Max", CURRENCY);
         BigDecimal amount = new BigDecimal("1000.00");
         when(currencyLimitsRepository.findByCode(CURRENCY)).thenReturn(Optional.of(new CurrencyLimit(CURRENCY, new BigDecimal("2500.00"), new BigDecimal("1000.00"))));
         String idempotencyKey = UUID.randomUUID().toString();
@@ -139,7 +139,8 @@ public class PaymentServiceTest {
         assertThat(payment.getStatus()).isEqualTo(PaymentStatus.COMPLETED);
         assertThat(payment.getCreatedAt()).isEqualTo(Instant.parse("2026-11-27T10:00:00Z"));
 
-        assertThat(keyCaptor.getValue().getKey()).isEqualTo(idempotencyKey);
+        assertThat(keyCaptor.getValue().getKey().key()).isEqualTo(idempotencyKey);
+        assertThat(keyCaptor.getValue().getKey().userId()).isEqualTo(userId);
         assertThat(keyCaptor.getValue().getPaymentId()).isEqualTo(payment.getId());
 
         verify(accountService).withdraw(bob.getId(), amount);
@@ -178,7 +179,7 @@ public class PaymentServiceTest {
 
     @Test
     void paymentFormAccountThatInitiatorDoesNotOwnReturnsError() {
-        Account account = new Account(userId,"Bob", CURRENCY);
+        Account account = new Account(userId, "Bob", CURRENCY);
 
         assertThatThrownBy(() ->
                 paymentService.createPayment(new CreatePaymentRequest(account.getId(), account.getId(), new BigDecimal("1000")), UUID.randomUUID().toString(), UUID.randomUUID())
@@ -203,8 +204,8 @@ public class PaymentServiceTest {
     void getByIdReturnsPaymentWhenInitiatorIsPartOfThePaymentAsFromAccount() {
         UUID userIdFrom = UUID.randomUUID();
         UUID userIdTo = UUID.randomUUID();
-        Account fromAccount = new Account(userIdFrom,"Bob", CURRENCY);
-        Account toAccount = new Account(userIdTo,"Max", CURRENCY);
+        Account fromAccount = new Account(userIdFrom, "Bob", CURRENCY);
+        Account toAccount = new Account(userIdTo, "Max", CURRENCY);
         Payment payment = Payment.create(fromAccount.getId(), toAccount.getId(), new BigDecimal("10.00"),
                 PaymentType.TRANSFER, Instant.parse("2026-12-05T10:00:00Z"));
 
@@ -212,14 +213,14 @@ public class PaymentServiceTest {
         when(accountService.isOwner(fromAccount.getId(), userIdFrom)).thenReturn(true);
 
         assertThat(paymentService.getById(payment.getId(), userIdFrom)).isEqualTo(payment);
-    } @Test
+    }
 
-
+    @Test
     void getByIdReturnsPaymentWhenInitiatorIsPartOfThePaymentAsToAccount() {
         UUID userIdFrom = UUID.randomUUID();
         UUID userIdTo = UUID.randomUUID();
-        Account fromAccount = new Account(userIdFrom,"Bob", CURRENCY);
-        Account toAccount = new Account(userIdTo,"Max", CURRENCY);
+        Account fromAccount = new Account(userIdFrom, "Bob", CURRENCY);
+        Account toAccount = new Account(userIdTo, "Max", CURRENCY);
         Payment payment = Payment.create(fromAccount.getId(), toAccount.getId(), new BigDecimal("10.00"),
                 PaymentType.TRANSFER, Instant.parse("2026-12-05T10:00:00Z"));
 

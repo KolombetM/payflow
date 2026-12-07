@@ -5,6 +5,7 @@ import dev.kolombetm.payflow.account.AccountNotFoundException;
 import dev.kolombetm.payflow.account.AccountService;
 import dev.kolombetm.payflow.account.AccountType;
 import dev.kolombetm.payflow.idempotency.IdempotencyKey;
+import dev.kolombetm.payflow.idempotency.IdempotencyKeyId;
 import dev.kolombetm.payflow.idempotency.IdempotencyKeyMismatchException;
 import dev.kolombetm.payflow.idempotency.IdempotencyRepository;
 import dev.kolombetm.payflow.ledger.LedgerService;
@@ -57,7 +58,7 @@ public class PaymentService {
         LockedAccounts accounts = lockInOrder(request.fromAccountId(), request.toAccountId());
 
         Optional<Payment> existingPayment = findExistingPayment(
-                idempotencyKey, request.fromAccountId(), request.toAccountId(), request.amount());
+                userId, idempotencyKey, request.fromAccountId(), request.toAccountId(), request.amount());
         if (existingPayment.isPresent()) {
             return existingPayment.get();
         }
@@ -83,7 +84,7 @@ public class PaymentService {
         if (request.amount().add(spentToday).compareTo(limit.getDailyLimit()) > 0) {
             throw new DailyLimitExceededException(fromAccount.getId(), fromAccount.getCurrency(), spentToday, request.amount(), limit.getDailyLimit());
         }
-        return move(accounts, request.amount(), PaymentType.TRANSFER, idempotencyKey);
+        return move(accounts, request.amount(), PaymentType.TRANSFER, userId, idempotencyKey);
     }
 
     @Transactional
@@ -98,7 +99,7 @@ public class PaymentService {
         LockedAccounts accounts = lockInOrder(externalAccountId, request.accountId());
 
         Optional<Payment> existingPayment = findExistingPayment(
-                idempotencyKey, externalAccountId, request.accountId(), request.amount());
+                userId, idempotencyKey, externalAccountId, request.accountId(), request.amount());
         if (existingPayment.isPresent()) {
             return existingPayment.get();
         }
@@ -107,7 +108,7 @@ public class PaymentService {
             throw new SystemAccountNotAllowedException();
         }
 
-        return move(accounts, request.amount(), PaymentType.DEPOSIT, idempotencyKey);
+        return move(accounts, request.amount(), PaymentType.DEPOSIT, userId, idempotencyKey);
     }
 
     @Transactional(readOnly = true)
@@ -152,19 +153,19 @@ public class PaymentService {
         return paymentRepository.getAllPaymentsByAccountId(accountId, stable);
     }
 
-    private Payment move(LockedAccounts accounts, BigDecimal amount, PaymentType type, String idempotencyKey) {
+    private Payment move(LockedAccounts accounts, BigDecimal amount, PaymentType type, UUID userId, String idempotencyKey) {
         accountService.withdraw(accounts.from().getId(), amount);
         accountService.deposit(accounts.to().getId(), amount);
         Instant now = Instant.now(clock).truncatedTo(ChronoUnit.MICROS);
         Payment payment = paymentRepository.save(
                 Payment.create(accounts.from().getId(), accounts.to().getId(), amount.setScale(2), type, now));
         ledgerService.record(payment);
-        idempotencyRepository.save(new IdempotencyKey(idempotencyKey, payment.getId(), now));
+        idempotencyRepository.save(new IdempotencyKey(userId, idempotencyKey, payment.getId(), now));
         return payment;
     }
 
-    private Optional<Payment> findExistingPayment(String idempotencyKey, UUID fromId, UUID toId, BigDecimal amount) {
-        return idempotencyRepository.findByKey(idempotencyKey)
+    private Optional<Payment> findExistingPayment(UUID userId, String idempotencyKey, UUID fromId, UUID toId, BigDecimal amount) {
+        return idempotencyRepository.findById(new IdempotencyKeyId(userId, idempotencyKey))
                 .map(key -> paymentRepository.findById(key.getPaymentId())
                         .orElseThrow(() -> new IllegalStateException("Idempotency key exists but payment does not")))
                 .map(payment -> {

@@ -9,14 +9,14 @@ import java.util.UUID;
 @Entity
 @Table(name="idempotency_keys")
 public class IdempotencyKey {
-    @Id
-    private String key;
+    @EmbeddedId
+    private IdempotencyKeyId key;
     private UUID paymentId;
     private Instant createdAt;
 
     protected IdempotencyKey() {}
-    public IdempotencyKey(String key, UUID paymentId, Instant createdAt) {
-        this.key = key;
+    public IdempotencyKey(UUID userId, String key, UUID paymentId, Instant createdAt) {
+        this.key = new IdempotencyKeyId(userId, key);
         this.paymentId = paymentId;
         this.createdAt = createdAt;
     }
@@ -25,7 +25,7 @@ public class IdempotencyKey {
         return paymentId;
     }
 
-    public String getKey() {
+    public IdempotencyKeyId getKey() {
         return key;
     }
 
