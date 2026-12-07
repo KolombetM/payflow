@@ -137,7 +137,7 @@ class PaymentControllerTest {
                 .andExpect(jsonPath("$.errors[0].field").value("idempotencyKey"))
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE));
 
-        verify(paymentService, never()).createPayment(any(), any(), eq(userId));
+        verify(paymentService, never()).createPayment(any(), any(), any());
     }
 
     @Test

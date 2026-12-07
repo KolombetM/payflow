@@ -173,7 +173,7 @@ public class PaymentService {
                             && payment.getToAccountId().equals(toId)
                             && payment.getAmount().compareTo(amount) == 0;
                     if (!sameRequest) {
-                        throw new IdempotencyKeyMismatchException(fromId, toId, amount);
+                        throw new IdempotencyKeyMismatchException(idempotencyKey);
                     }
                     return payment;
                 });

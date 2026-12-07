@@ -6,7 +6,7 @@ import java.math.BigDecimal;
 import java.util.UUID;
 
 public class IdempotencyKeyMismatchException extends BusinessRuleException {
-    public IdempotencyKeyMismatchException(UUID fromAccount, UUID toAccount, BigDecimal amount) {
-        super("Payment from: " + fromAccount + " to: " + toAccount + " amount: " + amount + " already exists");
+    public IdempotencyKeyMismatchException(String idempotencyKey) {
+        super("Idempotency key '" + idempotencyKey + "' was already used for a different request");
     }
 }

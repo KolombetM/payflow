@@ -205,7 +205,7 @@ public class OwnershipIntegrationTest {
         BigDecimal newBalanceA = getBalance(tokenA, accountA);
         BigDecimal newBalanceB = getBalance(tokenB, accountB);
         assertThat(newBalanceA).isEqualByComparingTo(balanceA.add(new BigDecimal("20.00")));
-        assertThat(newBalanceB).isEqualByComparingTo(balanceA.subtract(new BigDecimal("20.00")));
+        assertThat(newBalanceB).isEqualByComparingTo(balanceB.subtract(new BigDecimal("20.00")));
 
     }
 }
