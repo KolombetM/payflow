@@ -15,6 +15,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
+import org.springframework.security.authorization.AuthorizationDeniedException;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import dev.kolombetm.payflow.TestcontainersConfiguration;
 
@@ -49,6 +52,7 @@ public class ReconciliationServiceTest {
     }
 
     @Test
+    @WithMockUser(roles = "ADMIN")
     void deposit() {
         paymentService.createDeposit(new CreateDepositRequest(fromAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString(), user.getId());
         ReconciliationReport report = reconciliationService.check();
@@ -56,6 +60,7 @@ public class ReconciliationServiceTest {
     }
 
     @Test
+    @WithMockUser(roles = "ADMIN")
     void transfer() {
         paymentService.createDeposit(new CreateDepositRequest(fromAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString(), user.getId());
         paymentService.createPayment(new CreatePaymentRequest(fromAccount.getId(), toAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString(), user.getId());
@@ -63,6 +68,7 @@ public class ReconciliationServiceTest {
     }
 
     @Test
+    @WithMockUser(roles = "ADMIN")
     void declinedTransfer() {
         paymentService.createDeposit(new CreateDepositRequest(fromAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString(), user.getId());
         paymentService.createPayment(new CreatePaymentRequest(fromAccount.getId(), toAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString(), user.getId());
@@ -70,5 +76,20 @@ public class ReconciliationServiceTest {
             paymentService.createPayment(new CreatePaymentRequest(fromAccount.getId(), toAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString(), user.getId());
         } catch (InsufficientFundsException _) {}
         assertThat(reconciliationService.check().isConsistent()).isTrue();
+    }
+
+    @Test
+    void callWithNoUserThrowsAuthenticationCredentialsNotFoundException() {
+        assertThatThrownBy(() ->
+                reconciliationService.check()
+        ).isInstanceOf(AuthenticationCredentialsNotFoundException.class);
+    }
+
+    @Test
+    @WithMockUser(roles = "USER")
+    void callWithNoAdminUserThrowsAuthorizationDeniedException() {
+        assertThatThrownBy(() ->
+                reconciliationService.check()
+        ).isInstanceOf(AuthorizationDeniedException.class);
     }
 }

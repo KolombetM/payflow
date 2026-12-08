@@ -1,0 +1,27 @@
+### Login — 200 as an Admin, saves adminAuthToken
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{"email": "{{admin.email}}", "password": "{{admin.password}}"}
+
+> {% client.global.set("adminAuthToken", response.body.accessToken); %}
+
+### Reconciliation - 200 for admin
+GET {{host}}/admin/reconciliation
+
+### Register short password — 400
+POST {{host}}/auth/register
+Content-Type: application/json
+
+{"email": "short-{{$random.uuid}}@example.com", "password": "short"}
+
+### Login — 200, saves authToken
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{"email": "{{email}}", "password": "{{password}}"}
+
+> {% client.global.set("authToken", response.body.accessToken); %}
+
+### Reconciliation - 403 for non admin user
+GET {{host}}/admin/reconciliation

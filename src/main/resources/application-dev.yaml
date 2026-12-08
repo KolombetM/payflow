@@ -18,3 +18,6 @@ payflow:
   jwt:
     secret: ${PAYFLOW_JWT_SECRET:dev-only-secret-change-me-0123456789abcdef}
     ttl: 15m
+  admin:
+    email: admin@payflow.dev
+    password: ${PAYFLOW_ADMIN_PASSWORD:dev-only-admin-password}

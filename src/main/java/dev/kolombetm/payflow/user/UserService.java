@@ -31,4 +31,10 @@ public class UserService {
     public AppUser getUserByEmail(String email) {
         return appUserRepository.findByEmail(email).orElseThrow(() -> new IllegalStateException("User " + email + " authenticated but not found"));
     }
+
+    @Transactional(readOnly = true)
+    public boolean existsByEmail(String email) {
+        email = email.toLowerCase(Locale.ROOT);
+        return appUserRepository.existsByEmail(email);
+    }
 }

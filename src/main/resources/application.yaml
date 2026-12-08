@@ -28,3 +28,6 @@ springdoc:
 payflow:
   jwt:
     ttl: 15m
+  admin:
+    email: ${PAYFLOW_ADMIN_EMAIL:}
+    password: ${PAYFLOW_ADMIN_PASSWORD:}
