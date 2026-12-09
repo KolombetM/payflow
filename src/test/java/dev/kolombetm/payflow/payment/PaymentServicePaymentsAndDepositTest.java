@@ -45,7 +45,7 @@ public class PaymentServicePaymentsAndDepositTest {
     @BeforeEach
     void setUp() {
         admin = userService.createUser("test@email" + UUID.randomUUID() + ".com", "password123", UserRole.ADMIN);
-        user = userService.createUser("test@email" + UUID.randomUUID() + ".com", "password123", UserRole.ADMIN);
+        user = userService.createUser("test@email" + UUID.randomUUID() + ".com", "password123", UserRole.USER);
         externalAccount = accountService.getById(accountService.getExternalAccountId(Currency.getInstance("EUR")));
         fromAccount = accountService.createAccount(user.getId(), new CreateAccountRequest("Bob", Currency.getInstance("EUR")));
         toAccount = accountService.createAccount(user.getId(), new CreateAccountRequest("Rick", Currency.getInstance("EUR")));
