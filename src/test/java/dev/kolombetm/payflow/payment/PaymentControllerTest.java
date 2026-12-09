@@ -167,19 +167,4 @@ class PaymentControllerTest {
                 .with(asUser(userId)))
                 .andExpect(status().isOk());
     }
-
-    @Test
-    void depositReturns201WhenDepositedMoney() throws Exception {
-        Payment deposit = Payment.create(UUID.randomUUID(), UUID.randomUUID(), new BigDecimal("10.00"), PaymentType.DEPOSIT, Instant.now());
-        when(paymentService.createDeposit(any(), any(), any())).thenReturn(deposit);
-
-        mockMvc.perform(post("/payments/deposits")
-                .header("Idempotency-Key", "key-1")
-                .contentType(MediaType.APPLICATION_JSON)
-                .with(asUser(userId))
-                .content("""
-                        { "accountId": "%s", "amount": "%s" }
-                        """.formatted(UUID.randomUUID(), "10.00")))
-                .andExpect(status().isCreated());
-    }
 }

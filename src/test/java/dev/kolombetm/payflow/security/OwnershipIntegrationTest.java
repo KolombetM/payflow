@@ -2,6 +2,9 @@ package dev.kolombetm.payflow.security;
 
 import com.jayway.jsonpath.JsonPath;
 import dev.kolombetm.payflow.TestcontainersConfiguration;
+import dev.kolombetm.payflow.user.AppUser;
+import dev.kolombetm.payflow.user.UserRole;
+import dev.kolombetm.payflow.user.UserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -9,6 +12,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
@@ -29,13 +33,15 @@ import static org.assertj.core.api.Assertions.*;
 public class OwnershipIntegrationTest {
     @Autowired
     MockMvc mockMvc;
+    @Autowired
+    UserService userService;
 
     private String tokenA;
     private String tokenB;
     private String accountA;
     private String accountB;
     private String depositA;
-    private String depositB;
+    private AppUser admin;
 
     private RequestPostProcessor asUser(UUID userId) {
         return jwt().jwt(j -> j.subject(userId.toString()));
@@ -70,9 +76,10 @@ public class OwnershipIntegrationTest {
     }
 
     private String deposit(String token, String accountId, String amount) throws Exception {
-        String response = mockMvc.perform(post("/payments/deposits")
-                        .header("Authorization", "Bearer " + token)
+        String response = mockMvc.perform(post("/admin/deposits")
                         .header("Idempotency-Key", UUID.randomUUID().toString())
+                        .with(jwt().jwt(j -> j.subject(admin.getId().toString()))
+                                .authorities(new SimpleGrantedAuthority("ROLE_ADMIN")))
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"accountId": "%s", "amount": %s}
@@ -92,12 +99,13 @@ public class OwnershipIntegrationTest {
 
     @BeforeEach
     public void setup() throws Exception {
+        admin = userService.createUser("admin-" + UUID.randomUUID() + "@example.com", "password123", UserRole.ADMIN);
         tokenA = registerAndLogin();
         tokenB = registerAndLogin();
         accountA = createAccount(tokenA, "Alice");
         accountB = createAccount(tokenB, "Bob");
         depositA = deposit(tokenA, accountA, "500");
-        depositB = deposit(tokenB, accountB, "500");
+        deposit(tokenB, accountB, "500");
     }
 
     @Test
@@ -133,18 +141,6 @@ public class OwnershipIntegrationTest {
         BigDecimal balance = new BigDecimal(JsonPath.read(response, "$.balance").toString());
         assertThat(balance).isEqualByComparingTo("500");
 
-    }
-
-    @Test
-    void paymentsDepositReturns404WhenInitiatorIsNotTheOwnerOfReceiverAccount() throws Exception {
-        mockMvc.perform(post("/payments/deposits")
-                        .header("Authorization", "Bearer " + tokenB)
-                        .header("Idempotency-Key", UUID.randomUUID().toString())
-                        .contentType(APPLICATION_JSON)
-                        .content("""
-                                {"accountId": "%s", "amount": %s}
-                                """.formatted(accountA, new BigDecimal("500.00"))))
-                .andExpect(status().isNotFound());
     }
 
     @Test

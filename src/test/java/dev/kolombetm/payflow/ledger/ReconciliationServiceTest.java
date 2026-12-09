@@ -43,10 +43,12 @@ public class ReconciliationServiceTest {
     private Account fromAccount;
     private Account toAccount;
     private AppUser user;
+    private AppUser admin;
 
     @BeforeEach
     void setUp() {
         user = userService.createUser("user@test" + UUID.randomUUID() + ".com", "password123", UserRole.USER);
+        admin = userService.createUser("user@test" + UUID.randomUUID() + ".com", "password123", UserRole.ADMIN);
         fromAccount = accountService.createAccount(user.getId(), new CreateAccountRequest("Max", Currency.getInstance("EUR")));
         toAccount = accountService.createAccount(user.getId(), new CreateAccountRequest("Rick", Currency.getInstance("EUR")));
     }
@@ -54,7 +56,7 @@ public class ReconciliationServiceTest {
     @Test
     @WithMockUser(roles = "ADMIN")
     void deposit() {
-        paymentService.createDeposit(new CreateDepositRequest(fromAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString(), user.getId());
+        paymentService.createDeposit(new CreateDepositRequest(fromAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString(), admin.getId());
         ReconciliationReport report = reconciliationService.check();
         assertThat(report.isConsistent()).isTrue();
     }
@@ -62,7 +64,7 @@ public class ReconciliationServiceTest {
     @Test
     @WithMockUser(roles = "ADMIN")
     void transfer() {
-        paymentService.createDeposit(new CreateDepositRequest(fromAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString(), user.getId());
+        paymentService.createDeposit(new CreateDepositRequest(fromAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString(), admin.getId());
         paymentService.createPayment(new CreatePaymentRequest(fromAccount.getId(), toAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString(), user.getId());
         assertThat(reconciliationService.check().isConsistent()).isTrue();
     }
@@ -70,7 +72,7 @@ public class ReconciliationServiceTest {
     @Test
     @WithMockUser(roles = "ADMIN")
     void declinedTransfer() {
-        paymentService.createDeposit(new CreateDepositRequest(fromAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString(), user.getId());
+        paymentService.createDeposit(new CreateDepositRequest(fromAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString(), admin.getId());
         paymentService.createPayment(new CreatePaymentRequest(fromAccount.getId(), toAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString(), user.getId());
         try {
             paymentService.createPayment(new CreatePaymentRequest(fromAccount.getId(), toAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString(), user.getId());

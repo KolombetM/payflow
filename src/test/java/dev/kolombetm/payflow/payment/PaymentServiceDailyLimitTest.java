@@ -17,6 +17,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import dev.kolombetm.payflow.TestcontainersConfiguration;
 
@@ -30,6 +31,7 @@ import static org.assertj.core.api.Assertions.*;
 
 @SpringBootTest
 @ActiveProfiles("test")
+@WithMockUser(roles = "ADMIN")
 @Import(TestcontainersConfiguration.class)
 public class PaymentServiceDailyLimitTest {
     @Autowired
@@ -65,10 +67,11 @@ public class PaymentServiceDailyLimitTest {
         clock.setInstant(Instant.parse("2026-11-14T10:00:00Z"));
         jdbcTemplate.update("update currency_limits set daily_limit = 2500, per_transaction_limit = 1000 where code = 'EUR'");
         user = userService.createUser("test@email" + UUID.randomUUID() + ".com", "password123", UserRole.USER);
+        AppUser admin = userService.createUser("test@email" + UUID.randomUUID() + ".com", "password123", UserRole.ADMIN);
         CurrencyLimit limits = currencyLimitsRepository.findByCode(Currency.getInstance("EUR")).orElseThrow(IllegalStateException::new);
         fromAccount = accountService.createAccount(user.getId(), new CreateAccountRequest("Bob", limits.getCode()));
         toAccount = accountService.createAccount(user.getId(), new CreateAccountRequest("Rick", limits.getCode()));
-        paymentService.createDeposit(new CreateDepositRequest(fromAccount.getId(), new BigDecimal("5000")), UUID.randomUUID().toString(), user.getId());
+        paymentService.createDeposit(new CreateDepositRequest(fromAccount.getId(), new BigDecimal("5000")), UUID.randomUUID().toString(), admin.getId());
     }
 
 

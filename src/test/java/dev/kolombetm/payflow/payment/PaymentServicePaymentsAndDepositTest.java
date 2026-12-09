@@ -13,6 +13,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.security.authorization.AuthorizationDeniedException;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import dev.kolombetm.payflow.TestcontainersConfiguration;
 
@@ -37,25 +39,29 @@ public class PaymentServicePaymentsAndDepositTest {
     private Account toAccount;
     private Account fromAccount;
     private AppUser user;
+    private String idempotencyKey;
 
     @BeforeEach
     void setUp() {
-        user = userService.createUser("test@email" + UUID.randomUUID() + ".com", "password123", UserRole.USER);
+        user = userService.createUser("test@email" + UUID.randomUUID() + ".com", "password123", UserRole.ADMIN);
         externalAccount = accountService.getById(accountService.getExternalAccountId(Currency.getInstance("EUR")));
         fromAccount = accountService.createAccount(user.getId(), new CreateAccountRequest("Bob", Currency.getInstance("EUR")));
         toAccount = accountService.createAccount(user.getId(), new CreateAccountRequest("Rick", Currency.getInstance("EUR")));
+        idempotencyKey = UUID.randomUUID().toString();
     }
 
     @Test
+    @WithMockUser(roles = "ADMIN")
     void depositToExternalAccount() {
         assertThatThrownBy(() ->
-            paymentService.createDeposit(new CreateDepositRequest(externalAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString(), user.getId())
-        ).isInstanceOf(AccountNotFoundException.class);
+            paymentService.createDeposit(new CreateDepositRequest(externalAccount.getId(), new BigDecimal("1000")), idempotencyKey, user.getId())
+        ).isInstanceOf(SystemAccountNotAllowedException.class);
     }
 
     @Test
+    @WithMockUser(roles = "ADMIN")
     void depositToAccount() {
-        paymentService.createDeposit(new CreateDepositRequest(toAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString(), user.getId());
+        paymentService.createDeposit(new CreateDepositRequest(toAccount.getId(), new BigDecimal("1000")), idempotencyKey, user.getId());
         Account externalAccountAfter = accountService.getById(accountService.getExternalAccountId(Currency.getInstance("EUR")));
         Account toAccountAfter = accountService.getById(toAccount.getId());
 
@@ -65,13 +71,15 @@ public class PaymentServicePaymentsAndDepositTest {
     }
 
     @Test
+    @WithMockUser(roles = "ADMIN")
     void withdrawToExternalAccount() {
         assertThatThrownBy(() ->
-            paymentService.createPayment(new CreatePaymentRequest(toAccount.getId(), externalAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString(), user.getId())
+            paymentService.createPayment(new CreatePaymentRequest(toAccount.getId(), externalAccount.getId(), new BigDecimal("1000")), idempotencyKey, user.getId())
         ).isInstanceOf(SystemAccountNotAllowedException.class);
     }
 
     @Test
+    @WithMockUser(roles = "ADMIN")
     void withdrawFromExternalAccount() {
         assertThatThrownBy(() ->
                 paymentService.createPayment(new CreatePaymentRequest(externalAccount.getId(), toAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString(), user.getId())
@@ -81,38 +89,54 @@ public class PaymentServicePaymentsAndDepositTest {
     }
 
     @Test
+    @WithMockUser(roles = "ADMIN")
     void twoCallsWithTheSameIdempotencyKeyAndSameCreatePaymentRequest() {
         paymentService.createDeposit(new CreateDepositRequest(fromAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString(), user.getId());
-        String key = UUID.randomUUID().toString();
-        Payment payment1 = paymentService.createPayment(new CreatePaymentRequest(fromAccount.getId(), toAccount.getId(), new BigDecimal("100")), key, user.getId());
-        Payment payment2 = paymentService.createPayment(new CreatePaymentRequest(fromAccount.getId(), toAccount.getId(), new BigDecimal("100")), key, user.getId());
+        Payment payment1 = paymentService.createPayment(new CreatePaymentRequest(fromAccount.getId(), toAccount.getId(), new BigDecimal("100")), idempotencyKey, user.getId());
+        Payment payment2 = paymentService.createPayment(new CreatePaymentRequest(fromAccount.getId(), toAccount.getId(), new BigDecimal("100")), idempotencyKey, user.getId());
         assertThat(payment1.getId()).isEqualTo(payment2.getId());
     }
 
     @Test
+    @WithMockUser(roles = "ADMIN")
     void twoCallsWithTheSameIdempotencyKeyButDifferentPaymentRequest() {
         paymentService.createDeposit(new CreateDepositRequest(fromAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString(), user.getId());
-        String key = UUID.randomUUID().toString();
-        paymentService.createPayment(new CreatePaymentRequest(fromAccount.getId(), toAccount.getId(), new BigDecimal("100")), key, user.getId());
+        paymentService.createPayment(new CreatePaymentRequest(fromAccount.getId(), toAccount.getId(), new BigDecimal("100")), idempotencyKey, user.getId());
         assertThatThrownBy(() ->
-                paymentService.createPayment(new CreatePaymentRequest(fromAccount.getId(), toAccount.getId(), new BigDecimal("50")), key, user.getId())
+                paymentService.createPayment(new CreatePaymentRequest(fromAccount.getId(), toAccount.getId(), new BigDecimal("50")), idempotencyKey, user.getId())
         ).isInstanceOf(IdempotencyKeyMismatchException.class);
     }
 
     @Test
+    @WithMockUser(roles = "ADMIN")
     void twoDepositsWithTheSameIdempotencyKeyAndTheSameDepositData() {
-        String key = UUID.randomUUID().toString();
-        Payment payment1 = paymentService.createDeposit(new CreateDepositRequest(fromAccount.getId(), new BigDecimal("1000")), key, user.getId());
-        Payment payment2 = paymentService.createDeposit(new CreateDepositRequest(fromAccount.getId(), new BigDecimal("1000")), key, user.getId());
+        Payment payment1 = paymentService.createDeposit(new CreateDepositRequest(fromAccount.getId(), new BigDecimal("1000")), idempotencyKey, user.getId());
+        Payment payment2 = paymentService.createDeposit(new CreateDepositRequest(fromAccount.getId(), new BigDecimal("1000")), idempotencyKey, user.getId());
         assertThat(payment1.getId()).isEqualTo(payment2.getId());
     }
 
     @Test
+    @WithMockUser(roles = "ADMIN")
     void twoDepositsWithTheSameIdempotencyKeyAndDifferentDepositData() {
-        String key = UUID.randomUUID().toString();
-        paymentService.createDeposit(new CreateDepositRequest(fromAccount.getId(), new BigDecimal("1000")), key, user.getId());
+        paymentService.createDeposit(new CreateDepositRequest(fromAccount.getId(), new BigDecimal("1000")), idempotencyKey, user.getId());
         assertThatThrownBy(() ->
-                paymentService.createDeposit(new CreateDepositRequest(fromAccount.getId(), new BigDecimal("100")), key, user.getId())
+                paymentService.createDeposit(new CreateDepositRequest(fromAccount.getId(), new BigDecimal("100")), idempotencyKey, user.getId())
         ).isInstanceOf(IdempotencyKeyMismatchException.class);
+    }
+
+    @Test
+    @WithMockUser(roles = "USER")
+    void userWithUserRoleGetsAuthorizationExceptionTryingToMakeADeposit() {
+        assertThatThrownBy(() ->
+                paymentService.createDeposit(new CreateDepositRequest(fromAccount.getId(), new BigDecimal("100")), idempotencyKey, UUID.randomUUID())
+        ).isInstanceOf(AuthorizationDeniedException.class);
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void depositToUnexistingAccountThrowsAccountNotFoundException() {
+        assertThatThrownBy(() ->
+                paymentService.createDeposit(new CreateDepositRequest(UUID.randomUUID(), new BigDecimal("100")), idempotencyKey, user.getId())
+        ).isInstanceOf(AccountNotFoundException.class);
     }
 }

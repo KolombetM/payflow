@@ -34,14 +34,4 @@ public class PaymentController {
         return PaymentResponse.from(this.paymentService.getById(id, userId));
     }
 
-    @PostMapping("/deposits")
-    public ResponseEntity<PaymentResponse> deposit(@Valid @RequestBody CreateDepositRequest request, @RequestHeader("Idempotency-Key") @Size(max = 100) String idempotencyKey, @AuthenticationPrincipal Jwt jwt) {
-        UUID userId = UUID.fromString(jwt.getSubject());
-        var payment = this.paymentService.createDeposit(request, idempotencyKey, userId);
-        return ResponseEntity
-                .created(URI.create("/payments/" + payment.getId()))
-                .body(PaymentResponse.from(payment));
-
-    }
-
 }

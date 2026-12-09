@@ -15,6 +15,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
@@ -87,19 +88,15 @@ public class PaymentService {
         return move(accounts, request.amount(), PaymentType.TRANSFER, userId, idempotencyKey);
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @Transactional
-    public Payment createDeposit(CreateDepositRequest request, String idempotencyKey, UUID userId) {
-        // Check if account owner is the initiator of request
-        if (!accountService.isOwner(request.accountId(), userId)) {
-            throw new AccountNotFoundException(request.accountId());
-        }
-
+    public Payment createDeposit(CreateDepositRequest request, String idempotencyKey, UUID adminId) {
         Currency accountCurrency = accountService.getCurrency(request.accountId());
         UUID externalAccountId = accountService.getExternalAccountId(accountCurrency);
         LockedAccounts accounts = lockInOrder(externalAccountId, request.accountId());
 
         Optional<Payment> existingPayment = findExistingPayment(
-                userId, idempotencyKey, externalAccountId, request.accountId(), request.amount());
+                adminId, idempotencyKey, externalAccountId, request.accountId(), request.amount());
         if (existingPayment.isPresent()) {
             return existingPayment.get();
         }
@@ -108,7 +105,7 @@ public class PaymentService {
             throw new SystemAccountNotAllowedException();
         }
 
-        return move(accounts, request.amount(), PaymentType.DEPOSIT, userId, idempotencyKey);
+        return move(accounts, request.amount(), PaymentType.DEPOSIT, adminId, idempotencyKey);
     }
 
     @Transactional(readOnly = true)

@@ -8,16 +8,22 @@ Content-Type: application/json
 
 ### Reconciliation - 200 for admin
 GET {{host}}/admin/reconciliation
+Authorization: Bearer {{adminAuthToken}}
 
-### Register short password — 400
+### Register — 201
+< {%
+    client.global.set("email", "user-" + $random.uuid + "@example.com");
+    client.global.set("password", "password123");
+%}
 POST {{host}}/auth/register
 Content-Type: application/json
 
-{"email": "short-{{$random.uuid}}@example.com", "password": "short"}
+{"email": "{{email}}", "password": "{{password}}"}
 
 ### Login — 200, saves authToken
 POST {{host}}/auth/login
 Content-Type: application/json
+Authorization: Bearer {{authToken}}
 
 {"email": "{{email}}", "password": "{{password}}"}
 

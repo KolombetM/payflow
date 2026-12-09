@@ -1,5 +1,12 @@
 # Requires 1_auth.http and 2_accounts.http to be run first, and fromAccount to have money
 # (run "Deposit 5000" in 3_payments.http).
+### Login — 200 as an Admin, saves adminAuthToken
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{"email": "{{admin.email}}", "password": "{{admin.password}}"}
+
+> {% client.global.set("adminAuthToken", response.body.accessToken); %}
 
 ### Transfer with a new key — 201
 < {% client.global.set("transferKey", $random.uuid); %}
@@ -28,17 +35,17 @@ Idempotency-Key: {{transferKey}}
 
 ### Deposit with a new key — 201
 < {% client.global.set("depositKey", $random.uuid); %}
-POST {{host}}/payments/deposits
+POST {{host}}/admin/deposits
 Content-Type: application/json
-Authorization: Bearer {{authToken}}
+Authorization: Bearer {{adminAuthToken}}
 Idempotency-Key: {{depositKey}}
 
 {"accountId": "{{fromAccount}}", "amount": "500"}
 
 ### Same deposit key, same request — 201 with the SAME payment id
-POST {{host}}/payments/deposits
+POST {{host}}/admin/deposits
 Content-Type: application/json
-Authorization: Bearer {{authToken}}
+Authorization: Bearer {{AdminAuthToken}}
 Idempotency-Key: {{depositKey}}
 
 {"accountId": "{{fromAccount}}", "amount": "500"}

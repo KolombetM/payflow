@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import dev.kolombetm.payflow.TestcontainersConfiguration;
 
@@ -37,17 +38,20 @@ public class ConcurrentTransferTest {
     private Account fromAccount;
     private Account toAccount;
     private AppUser user;
+    private AppUser admin;
 
     @BeforeEach
     public void setup() {
+        admin = userService.createUser("example@test" + UUID.randomUUID() + ".com", "password123", UserRole.ADMIN);
         user = userService.createUser("example@test" + UUID.randomUUID() + ".com", "password123", UserRole.USER);
         fromAccount = accountService.createAccount(user.getId(), new CreateAccountRequest("Bob", Currency.getInstance("EUR")));
         toAccount = accountService.createAccount(user.getId(), new CreateAccountRequest("John", Currency.getInstance("EUR")));
     }
 
     @Test
+    @WithMockUser(roles = "ADMIN")
     void twoConcurrentTransfersCannotOverdraw() throws Exception {
-        paymentService.createDeposit(new CreateDepositRequest(fromAccount.getId(), new BigDecimal("100")), UUID.randomUUID().toString(), user.getId());
+        paymentService.createDeposit(new CreateDepositRequest(fromAccount.getId(), new BigDecimal("100")), UUID.randomUUID().toString(), admin.getId());
         ExecutorService pool = Executors.newFixedThreadPool(2);
         CountDownLatch start = new CountDownLatch(1);
 
@@ -68,9 +72,10 @@ public class ConcurrentTransferTest {
     }
 
     @Test
+    @WithMockUser(roles = "ADMIN")
     void twoConcurrentTransfersDeadLock() throws Exception {
-        paymentService.createDeposit(new CreateDepositRequest(fromAccount.getId(), new BigDecimal("100")), UUID.randomUUID().toString(), user.getId());
-        paymentService.createDeposit(new CreateDepositRequest(toAccount.getId(), new BigDecimal("100")), UUID.randomUUID().toString(), user.getId());
+        paymentService.createDeposit(new CreateDepositRequest(fromAccount.getId(), new BigDecimal("100")), UUID.randomUUID().toString(), admin.getId());
+        paymentService.createDeposit(new CreateDepositRequest(toAccount.getId(), new BigDecimal("100")), UUID.randomUUID().toString(), admin.getId());
         ExecutorService pool = Executors.newFixedThreadPool(2);
         CountDownLatch start = new CountDownLatch(1);
 

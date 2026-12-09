@@ -2,10 +2,18 @@
 # (uses {{email}},, {{fromAccount}}, {{toAccount}}).
 # EUR limits (V10): 1000 per transaction, 10000 per day.
 
-### Deposit 5000 to fromAccount — 201
-POST {{host}}/payments/deposits
+### Login — 200 as an Admin, saves adminAuthToken
+POST {{host}}/auth/login
 Content-Type: application/json
-Authorization: Bearer {{authToken}}
+
+{"email": "{{admin.email}}", "password": "{{admin.password}}"}
+
+> {% client.global.set("adminAuthToken", response.body.accessToken); %}
+
+### Deposit 5000 to fromAccount — 201
+POST {{host}}/admin/deposits
+Content-Type: application/json
+Authorization: Bearer {{adminAuthToken}}
 Idempotency-Key: {{$random.uuid}}
 
 {"accountId": "{{fromAccount}}", "amount": "5000"}
