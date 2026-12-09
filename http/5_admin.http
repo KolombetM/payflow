@@ -23,7 +23,6 @@ Content-Type: application/json
 ### Login — 200, saves authToken
 POST {{host}}/auth/login
 Content-Type: application/json
-Authorization: Bearer {{authToken}}
 
 {"email": "{{email}}", "password": "{{password}}"}
 
@@ -31,3 +30,4 @@ Authorization: Bearer {{authToken}}
 
 ### Reconciliation - 403 for non admin user
 GET {{host}}/admin/reconciliation
+Authorization: Bearer {{authToken}}

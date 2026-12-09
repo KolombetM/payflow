@@ -2,8 +2,6 @@ package dev.kolombetm.payflow.user.admin;
 
 import com.jayway.jsonpath.JsonPath;
 import dev.kolombetm.payflow.TestcontainersConfiguration;
-import dev.kolombetm.payflow.payment.Payment;
-import dev.kolombetm.payflow.payment.PaymentType;
 import dev.kolombetm.payflow.user.AppUser;
 import dev.kolombetm.payflow.user.UserRole;
 import dev.kolombetm.payflow.user.UserService;
@@ -17,14 +15,8 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.math.BigDecimal;
-import java.time.Instant;
 import java.util.UUID;
 
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;

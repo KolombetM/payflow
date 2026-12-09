@@ -45,7 +45,7 @@ Idempotency-Key: {{depositKey}}
 ### Same deposit key, same request — 201 with the SAME payment id
 POST {{host}}/admin/deposits
 Content-Type: application/json
-Authorization: Bearer {{AdminAuthToken}}
+Authorization: Bearer {{adminAuthToken}}
 Idempotency-Key: {{depositKey}}
 
 {"accountId": "{{fromAccount}}", "amount": "500"}
