@@ -19,10 +19,12 @@ public class Payment {
     @Enumerated(EnumType.STRING)
     private PaymentType type;
     private Instant createdAt;
+    @Column(updatable=false)
+    private UUID initiatedBy;
 
     protected Payment(){}
 
-    private Payment(UUID fromAccountId, UUID toAccountId, BigDecimal amount, PaymentType paymentType, Instant createdAt) {
+    private Payment(UUID fromAccountId, UUID toAccountId, BigDecimal amount, PaymentType paymentType, Instant createdAt, UUID initiatedBy) {
         this.id = UUID.randomUUID();
         this.fromAccountId = fromAccountId;
         this.toAccountId = toAccountId;
@@ -30,10 +32,11 @@ public class Payment {
         this.type = paymentType;
         this.status = PaymentStatus.COMPLETED;
         this.createdAt = createdAt;
+        this.initiatedBy = initiatedBy;
     }
 
-    public static Payment create(UUID fromAccountId, UUID toAccountId, BigDecimal amount, PaymentType type, Instant createdAt) {
-        return new Payment(fromAccountId, toAccountId, amount, type, createdAt);
+    public static Payment create(UUID fromAccountId, UUID toAccountId, BigDecimal amount, PaymentType type, Instant createdAt, UUID initiatedBy) {
+        return new Payment(fromAccountId, toAccountId, amount, type, createdAt, initiatedBy);
     }
 
     public PaymentType getType() {
@@ -57,5 +60,6 @@ public class Payment {
     public UUID getId() {
         return id;
     }
+    public UUID getInitiatedBy() {return initiatedBy;}
 
 }

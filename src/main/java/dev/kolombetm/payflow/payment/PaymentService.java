@@ -153,7 +153,7 @@ public class PaymentService {
         accountService.deposit(accounts.to().getId(), amount);
         Instant now = Instant.now(clock).truncatedTo(ChronoUnit.MICROS);
         Payment payment = paymentRepository.save(
-                Payment.create(accounts.from().getId(), accounts.to().getId(), amount.setScale(2), type, now));
+                Payment.create(accounts.from().getId(), accounts.to().getId(), amount.setScale(2), type, now, userId));
         ledgerService.record(payment);
         idempotencyRepository.save(new IdempotencyKey(userId, idempotencyKey, payment.getId(), now));
         return payment;

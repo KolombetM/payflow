@@ -51,7 +51,7 @@ public class AdminDepositControllerTest {
     @Test
     void depositReturns201WhenInitiatorIsAdmin() throws Exception {
         UUID adminId = UUID.randomUUID();
-        Payment payment = Payment.create(UUID.randomUUID(), UUID.randomUUID(), new BigDecimal("100.00"), PaymentType.DEPOSIT, Instant.now());
+        Payment payment = Payment.create(UUID.randomUUID(), UUID.randomUUID(), new BigDecimal("100.00"), PaymentType.DEPOSIT, Instant.now(), UUID.randomUUID());
         when(paymentService.createDeposit(any(), eq("key-1"), eq(adminId))).thenReturn(payment);
 
         mockMvc.perform(post("/admin/deposits")

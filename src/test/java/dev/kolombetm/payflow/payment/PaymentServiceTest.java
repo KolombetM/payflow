@@ -138,6 +138,7 @@ public class PaymentServiceTest {
         assertThat(payment.getType()).isEqualTo(PaymentType.TRANSFER);
         assertThat(payment.getStatus()).isEqualTo(PaymentStatus.COMPLETED);
         assertThat(payment.getCreatedAt()).isEqualTo(Instant.parse("2026-11-27T10:00:00Z"));
+        assertThat(payment.getInitiatedBy()).isEqualTo(userId);
 
         assertThat(keyCaptor.getValue().getId().key()).isEqualTo(idempotencyKey);
         assertThat(keyCaptor.getValue().getId().userId()).isEqualTo(userId);
@@ -168,7 +169,7 @@ public class PaymentServiceTest {
         when(accountService.getOwnedAccount(accountId, userId)).thenReturn(account);
 
         Payment payment = Payment.create(accountId, UUID.randomUUID(), new BigDecimal("10.00"),
-                PaymentType.TRANSFER, Instant.parse("2026-12-05T10:00:00Z"));
+                PaymentType.TRANSFER, Instant.parse("2026-12-05T10:00:00Z"), UUID.randomUUID());
         Page<Payment> page = new PageImpl<>(List.of(payment));
         when(paymentRepository.getAllPaymentsByAccountId(eq(accountId), any(Pageable.class))).thenReturn(page);
 
@@ -192,7 +193,7 @@ public class PaymentServiceTest {
     @Test
     void getByIdReturnsExceptionIfInitiatorUserIsNotPartOfThePayment() {
         Payment payment = Payment.create(UUID.randomUUID(), UUID.randomUUID(), new BigDecimal("10.00"),
-                PaymentType.TRANSFER, Instant.parse("2026-12-05T10:00:00Z"));
+                PaymentType.TRANSFER, Instant.parse("2026-12-05T10:00:00Z"), UUID.randomUUID());
         when(paymentRepository.findById(payment.getId())).thenReturn(Optional.of(payment));
 
         assertThatThrownBy(() ->
@@ -207,7 +208,7 @@ public class PaymentServiceTest {
         Account fromAccount = new Account(userIdFrom, "Bob", CURRENCY);
         Account toAccount = new Account(userIdTo, "Max", CURRENCY);
         Payment payment = Payment.create(fromAccount.getId(), toAccount.getId(), new BigDecimal("10.00"),
-                PaymentType.TRANSFER, Instant.parse("2026-12-05T10:00:00Z"));
+                PaymentType.TRANSFER, Instant.parse("2026-12-05T10:00:00Z"), UUID.randomUUID());
 
         when(paymentRepository.findById(payment.getId())).thenReturn(Optional.of(payment));
         when(accountService.isOwner(fromAccount.getId(), userIdFrom)).thenReturn(true);
@@ -222,7 +223,7 @@ public class PaymentServiceTest {
         Account fromAccount = new Account(userIdFrom, "Bob", CURRENCY);
         Account toAccount = new Account(userIdTo, "Max", CURRENCY);
         Payment payment = Payment.create(fromAccount.getId(), toAccount.getId(), new BigDecimal("10.00"),
-                PaymentType.TRANSFER, Instant.parse("2026-12-05T10:00:00Z"));
+                PaymentType.TRANSFER, Instant.parse("2026-12-05T10:00:00Z"), UUID.randomUUID());
 
         when(paymentRepository.findById(payment.getId())).thenReturn(Optional.of(payment));
         when(accountService.isOwner(fromAccount.getId(), userIdTo)).thenReturn(false);

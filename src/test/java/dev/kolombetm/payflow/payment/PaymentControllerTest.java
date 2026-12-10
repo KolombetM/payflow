@@ -49,7 +49,7 @@ class PaymentControllerTest {
     void createPaymentReturns201WithLocation() throws Exception {
         UUID from = UUID.randomUUID();
         UUID to = UUID.randomUUID();
-        Payment payment = Payment.create(from, to, new BigDecimal("50.00"), PaymentType.TRANSFER, Instant.now());
+        Payment payment = Payment.create(from, to, new BigDecimal("50.00"), PaymentType.TRANSFER, Instant.now(), UUID.randomUUID());
         when(paymentService.createPayment(any(), eq("key-1"), eq(userId))).thenReturn(payment);
 
         mockMvc.perform(post("/payments")
@@ -160,7 +160,7 @@ class PaymentControllerTest {
     void getPaymentReturnsPayment() throws Exception {
         UUID from = UUID.randomUUID();
         UUID to = UUID.randomUUID();
-        Payment payment = Payment.create(from, to, new BigDecimal("10.00"), PaymentType.TRANSFER, Instant.now());
+        Payment payment = Payment.create(from, to, new BigDecimal("10.00"), PaymentType.TRANSFER, Instant.now(), UUID.randomUUID());
         when(paymentService.getById(any(), any())).thenReturn(payment);
 
         mockMvc.perform(get("/payments/{id}", payment.getId())

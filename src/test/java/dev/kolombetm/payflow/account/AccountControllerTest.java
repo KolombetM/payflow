@@ -87,7 +87,7 @@ class AccountControllerTest {
     void paymentsPageHasStableJsonFormat() throws Exception {
         UUID accountId = UUID.randomUUID();
         Payment payment = Payment.create(accountId, UUID.randomUUID(), new BigDecimal("10.00"),
-                PaymentType.TRANSFER, Instant.parse("2026-11-27T10:00:00Z"));
+                PaymentType.TRANSFER, Instant.parse("2026-11-27T10:00:00Z"), UUID.randomUUID());
 
         Page<Payment> page = new PageImpl<>(List.of(payment), PageRequest.of(1, 2), 5);
         when(paymentService.findByAccountId(eq(accountId), any(), any())).thenReturn(page);

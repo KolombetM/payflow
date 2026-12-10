@@ -139,4 +139,29 @@ public class PaymentServicePaymentsAndDepositTest {
                 paymentService.createDeposit(new CreateDepositRequest(UUID.randomUUID(), new BigDecimal("100")), idempotencyKey, admin.getId())
         ).isInstanceOf(AccountNotFoundException.class);
     }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void depositRecordsAdminAsInitiator() {
+        Payment deposit = paymentService.createDeposit(
+                new CreateDepositRequest(toAccount.getId(), new BigDecimal("1000")), idempotencyKey, admin.getId());
+
+        Payment saved = paymentService.findById(deposit.getId()).orElseThrow();
+
+        assertThat(saved.getInitiatedBy()).isEqualTo(admin.getId());
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")   // нужен только для пополнения в начале теста
+    void transferRecordsSenderOwnerAsInitiator() {
+        paymentService.createDeposit(
+                new CreateDepositRequest(fromAccount.getId(), new BigDecimal("1000")), UUID.randomUUID().toString(), admin.getId());
+
+        Payment transfer = paymentService.createPayment(
+                new CreatePaymentRequest(fromAccount.getId(), toAccount.getId(), new BigDecimal("100")), idempotencyKey, user.getId());
+
+        Payment saved = paymentService.findById(transfer.getId()).orElseThrow();
+
+        assertThat(saved.getInitiatedBy()).isEqualTo(user.getId());
+    }
 }

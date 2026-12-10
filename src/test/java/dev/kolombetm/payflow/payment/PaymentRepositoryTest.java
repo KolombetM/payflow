@@ -56,12 +56,12 @@ public class PaymentRepositoryTest {
 
     @Test
     void sumSpentSinceCheckCorrectDate() {
-        Payment yesterdayPayment = Payment.create(bob.getId(), alis.getId(), new BigDecimal("150.00"), PaymentType.TRANSFER, YESTERDAY);
-        Payment todayPayment1 = Payment.create(bob.getId(), alis.getId(), new BigDecimal("50.00"), PaymentType.TRANSFER, TODAY);
-        Payment todayPayment2 = Payment.create(bob.getId(), alis.getId(), new BigDecimal("250.00"), PaymentType.TRANSFER, TODAY);
-        Payment todayPayment3 = Payment.create(alis.getId(), bob.getId(), new BigDecimal("250.00"), PaymentType.TRANSFER, TODAY);
-        Payment deposit = Payment.create(EXTERNAL_ACCOUNT_ID, bob.getId(), new BigDecimal("1000.00"), PaymentType.DEPOSIT, TODAY);
-        Payment transferDeposit = Payment.create(bob.getId(), alis.getId(),  new BigDecimal("100.00"), PaymentType.DEPOSIT, TODAY);
+        Payment yesterdayPayment = Payment.create(bob.getId(), alis.getId(), new BigDecimal("150.00"), PaymentType.TRANSFER, YESTERDAY, bob.getOwnerId());
+        Payment todayPayment1 = Payment.create(bob.getId(), alis.getId(), new BigDecimal("50.00"), PaymentType.TRANSFER, TODAY, bob.getOwnerId());
+        Payment todayPayment2 = Payment.create(bob.getId(), alis.getId(), new BigDecimal("250.00"), PaymentType.TRANSFER, TODAY, bob.getOwnerId());
+        Payment todayPayment3 = Payment.create(alis.getId(), bob.getId(), new BigDecimal("250.00"), PaymentType.TRANSFER, TODAY, alis.getOwnerId());
+        Payment deposit = Payment.create(EXTERNAL_ACCOUNT_ID, bob.getId(), new BigDecimal("1000.00"), PaymentType.DEPOSIT, TODAY, bob.getOwnerId());
+        Payment transferDeposit = Payment.create(bob.getId(), alis.getId(),  new BigDecimal("100.00"), PaymentType.DEPOSIT, TODAY, bob.getOwnerId());
 
         paymentRepository.save(yesterdayPayment);
         paymentRepository.save(todayPayment1);
@@ -79,14 +79,14 @@ public class PaymentRepositoryTest {
 
     @Test
     void paymentPageReturnedCorrectly() {
-        Payment payment1 = Payment.create(bob.getId(), alis.getId(), new BigDecimal("150.00"), PaymentType.TRANSFER, Instant.parse("2026-11-25T10:00:00Z"));
-        Payment payment2 = Payment.create(bob.getId(), alis.getId(), new BigDecimal("151.00"), PaymentType.TRANSFER, YESTERDAY);
-        Payment payment3 = Payment.create(bob.getId(), alis.getId(), new BigDecimal("152.00"), PaymentType.TRANSFER, Instant.parse("2026-11-27T11:00:00Z"));
-        Payment payment4 = Payment.create(alis.getId(), bob.getId(), new BigDecimal("153.00"), PaymentType.TRANSFER, Instant.parse("2026-11-25T10:00:00Z"));
-        Payment payment5 = Payment.create(alis.getId(), bob.getId(), new BigDecimal("154.00"), PaymentType.TRANSFER, YESTERDAY);
-        Payment payment6 = Payment.create(alis.getId(), bob.getId(), new BigDecimal("155.00"), PaymentType.TRANSFER, Instant.parse("2026-11-27T12:00:00Z"));
-        Payment depositBob = Payment.create(EXTERNAL_ACCOUNT_ID, bob.getId(), new BigDecimal("1005.00"), PaymentType.DEPOSIT, TODAY);
-        Payment depositAlis = Payment.create(EXTERNAL_ACCOUNT_ID, alis.getId(), new BigDecimal("10.00"), PaymentType.DEPOSIT, TODAY);
+        Payment payment1 = Payment.create(bob.getId(), alis.getId(), new BigDecimal("150.00"), PaymentType.TRANSFER, Instant.parse("2026-11-25T10:00:00Z"), bob.getOwnerId());
+        Payment payment2 = Payment.create(bob.getId(), alis.getId(), new BigDecimal("151.00"), PaymentType.TRANSFER, YESTERDAY, bob.getOwnerId());
+        Payment payment3 = Payment.create(bob.getId(), alis.getId(), new BigDecimal("152.00"), PaymentType.TRANSFER, Instant.parse("2026-11-27T11:00:00Z"), bob.getOwnerId());
+        Payment payment4 = Payment.create(alis.getId(), bob.getId(), new BigDecimal("153.00"), PaymentType.TRANSFER, Instant.parse("2026-11-25T10:00:00Z"), alis.getOwnerId());
+        Payment payment5 = Payment.create(alis.getId(), bob.getId(), new BigDecimal("154.00"), PaymentType.TRANSFER, YESTERDAY, alis.getOwnerId());
+        Payment payment6 = Payment.create(alis.getId(), bob.getId(), new BigDecimal("155.00"), PaymentType.TRANSFER, Instant.parse("2026-11-27T12:00:00Z"), alis.getOwnerId());
+        Payment depositBob = Payment.create(EXTERNAL_ACCOUNT_ID, bob.getId(), new BigDecimal("1005.00"), PaymentType.DEPOSIT, TODAY, alis.getOwnerId());
+        Payment depositAlis = Payment.create(EXTERNAL_ACCOUNT_ID, alis.getId(), new BigDecimal("10.00"), PaymentType.DEPOSIT, TODAY, alis.getOwnerId());
 
         paymentRepository.save(payment1);
         paymentRepository.save(payment2);
