@@ -85,7 +85,7 @@ public class PaymentRepositoryTest {
         Payment payment4 = Payment.create(alis.getId(), bob.getId(), new BigDecimal("153.00"), PaymentType.TRANSFER, Instant.parse("2026-11-25T10:00:00Z"), alis.getOwnerId());
         Payment payment5 = Payment.create(alis.getId(), bob.getId(), new BigDecimal("154.00"), PaymentType.TRANSFER, YESTERDAY, alis.getOwnerId());
         Payment payment6 = Payment.create(alis.getId(), bob.getId(), new BigDecimal("155.00"), PaymentType.TRANSFER, Instant.parse("2026-11-27T12:00:00Z"), alis.getOwnerId());
-        Payment depositBob = Payment.create(EXTERNAL_ACCOUNT_ID, bob.getId(), new BigDecimal("1005.00"), PaymentType.DEPOSIT, TODAY, alis.getOwnerId());
+        Payment depositBob = Payment.create(EXTERNAL_ACCOUNT_ID, bob.getId(), new BigDecimal("1005.00"), PaymentType.DEPOSIT, TODAY, bob.getOwnerId());
         Payment depositAlis = Payment.create(EXTERNAL_ACCOUNT_ID, alis.getId(), new BigDecimal("10.00"), PaymentType.DEPOSIT, TODAY, alis.getOwnerId());
 
         paymentRepository.save(payment1);

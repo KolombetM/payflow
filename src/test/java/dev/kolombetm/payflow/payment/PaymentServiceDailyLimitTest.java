@@ -8,6 +8,7 @@ import dev.kolombetm.payflow.limits.CurrencyLimitsRepository;
 import dev.kolombetm.payflow.user.AppUser;
 import dev.kolombetm.payflow.user.UserRole;
 import dev.kolombetm.payflow.user.UserService;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -72,6 +73,11 @@ public class PaymentServiceDailyLimitTest {
         fromAccount = accountService.createAccount(user.getId(), new CreateAccountRequest("Bob", limits.getCode()));
         toAccount = accountService.createAccount(user.getId(), new CreateAccountRequest("Rick", limits.getCode()));
         paymentService.createDeposit(new CreateDepositRequest(fromAccount.getId(), new BigDecimal("5000")), UUID.randomUUID().toString(), admin.getId());
+    }
+
+    @AfterEach
+    void undoChanges() {
+        jdbcTemplate.update("update currency_limits set daily_limit = 10000, per_transaction_limit = 1000 where code = 'EUR'");
     }
 
 
