@@ -22,6 +22,13 @@ public class CurrencyLimit {
         this.perTransactionLimit = perTransactionLimit;
     }
 
+    public void change(BigDecimal newDailyLimit, BigDecimal newPerTransactionLimit) {
+        if ( newPerTransactionLimit.compareTo(newDailyLimit) > 0 ) {
+            throw new InvalidLimitsException(newDailyLimit, newPerTransactionLimit);
+        }
+        this.dailyLimit = newDailyLimit;
+        this.perTransactionLimit = newPerTransactionLimit;
+    }
     public Currency getCode() {
         return code;
     }
