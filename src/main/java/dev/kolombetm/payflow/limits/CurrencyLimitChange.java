@@ -15,15 +15,15 @@ import java.util.UUID;
 @Table(name="currency_limit_changes")
 public class CurrencyLimitChange {
     @Id
-    UUID id;
-    Currency currency;
-    BigDecimal oldDailyLimit;
-    BigDecimal oldPerTransactionLimit;
-    BigDecimal newDailyLimit;
-    BigDecimal newPerTransactionLimit;
-    UUID changedBy;
-    Instant changedAt;
-    String reason;
+    private UUID id;
+    private Currency currency;
+    private BigDecimal oldDailyLimit;
+    private BigDecimal oldPerTransactionLimit;
+    private BigDecimal newDailyLimit;
+    private BigDecimal newPerTransactionLimit;
+    private UUID changedBy;
+    private Instant changedAt;
+    private String reason;
 
     protected CurrencyLimitChange(){}
 

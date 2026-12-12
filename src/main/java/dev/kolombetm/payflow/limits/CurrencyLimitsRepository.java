@@ -15,7 +15,5 @@ public interface CurrencyLimitsRepository extends Repository<CurrencyLimit, Curr
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select l from CurrencyLimit l where l.code = :code")
-    CurrencyLimit findByCodeForUpdate(Currency code);
-
-    CurrencyLimit save(CurrencyLimit currencyLimit);
+    Optional<CurrencyLimit> findByCodeForUpdate(Currency code);
 }

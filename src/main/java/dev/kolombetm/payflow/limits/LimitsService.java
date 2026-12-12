@@ -11,9 +11,9 @@ import java.util.UUID;
 
 @Service
 public class LimitsService {
-    CurrencyLimitsRepository currencyLimitsRepository;
-    CurrencyLimitChangesRepository currencyLimitChangesRepository;
-    Clock clock;
+    private final CurrencyLimitsRepository currencyLimitsRepository;
+    private final CurrencyLimitChangesRepository currencyLimitChangesRepository;
+    private final Clock clock;
 
     public LimitsService(CurrencyLimitsRepository currencyLimitsRepository, CurrencyLimitChangesRepository currencyLimitChangesRepository, Clock clock) {
         this.currencyLimitsRepository = currencyLimitsRepository;
@@ -24,8 +24,8 @@ public class LimitsService {
     @PreAuthorize("hasRole('ADMIN')")
     @Transactional
     public CurrencyLimit updateCurrencyLimit(Currency currency, UpdateLimitRequest updateLimitRequest, UUID adminId) {
-        CurrencyLimit limit = this.currencyLimitsRepository.findByCodeForUpdate(currency);
-        if (limit == null) throw new CurrencyLimitsNotFoundException(currency);
+        CurrencyLimit limit = this.currencyLimitsRepository.findByCodeForUpdate(currency)
+                .orElseThrow(() -> new CurrencyLimitsNotFoundException(currency));
         if (limit.getDailyLimit().compareTo(updateLimitRequest.dailyLimit()) == 0 && limit.getPerTransactionLimit().compareTo(updateLimitRequest.perTransactionLimit()) == 0) {
             return limit;
         }
