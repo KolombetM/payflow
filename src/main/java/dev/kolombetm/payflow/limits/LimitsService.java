@@ -43,13 +43,13 @@ public class LimitsService {
     @Transactional(readOnly = true)
     @PreAuthorize("hasRole('ADMIN')")
     public CurrencyLimit getCurrencyLimit(Currency currency) {
-        return this.currencyLimitsRepository.findByCodeForUpdate(currency).orElseThrow(() -> new CurrencyLimitsNotFoundException(currency));
+        return this.currencyLimitsRepository.findByCode(currency).orElseThrow(() -> new CurrencyLimitsNotFoundException(currency));
     }
 
     @Transactional(readOnly = true)
     @PreAuthorize("hasRole('ADMIN')")
     public Page<CurrencyLimitChange> getHistory(Currency currency, Pageable pageable) {
-        if (!currencyLimitChangesRepository.existsByCurrency(currency))
+        if (!currencyLimitsRepository.existsByCode(currency))
             throw new CurrencyLimitsNotFoundException(currency);
 //        Guarantee the order of currency limit changes created at the same time
         Pageable stable = PageRequest.of(

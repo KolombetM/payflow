@@ -10,7 +10,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataAccessException;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authorization.AuthorizationDeniedException;
@@ -28,6 +30,7 @@ import static org.assertj.core.api.Assertions.*;
 @WithMockUser(roles = "ADMIN")
 public class LimitsServiceTest {
     private static final Currency CHF = Currency.getInstance("CHF");
+    private static final Currency JPY = Currency.getInstance("JPY");
 
     @Autowired
     LimitsService limitsService;
@@ -149,5 +152,61 @@ public class LimitsServiceTest {
                 jdbcTemplate.update("delete from currency_limit_changes where currency = 'CHF'"))
                 .isInstanceOf(DataAccessException.class)
                 .hasMessageContaining("currency_limit_changes is append-only");
+    }
+
+    @Test
+    void getCurrencyLimitForExistingCurrencyReturnsCorrectly() {
+        CurrencyLimit limit = limitsService.getCurrencyLimit(CHF);
+
+        assertThat(limit.getDailyLimit()).isEqualByComparingTo("10000");
+        assertThat(limit.getPerTransactionLimit()).isEqualByComparingTo("1000");
+    }
+
+    @Test
+    void getCurrencyLimitForUnexistingCurrencyReturnsCurrencyNotFoundException() {
+        assertThatThrownBy(() ->{
+            limitsService.getCurrencyLimit(Currency.getInstance("USD"));
+        })
+                .isInstanceOf(CurrencyLimitsNotFoundException.class);
+    }
+
+    @Test
+    void getCurrencyLimitHistoryWhenThereIsNoHistoryReturnsEmptyPage() {
+        jdbcTemplate.update("""
+                insert into currency_limits (code, daily_limit, per_transaction_limit)
+                values ('JPY', 10000, 1000)
+                on conflict do nothing
+                """);
+
+        Page<CurrencyLimitChange> history = limitsService.getHistory(JPY, PageRequest.of(0, 20));
+
+        assertThat(history.getContent()).isEmpty();
+        assertThat(history.getTotalElements()).isZero();
+    }
+
+    @Test
+    void historyReturnsNewestChangeFirst() {
+        Pageable newestFirst = PageRequest.of(0, 20, Sort.by(Sort.Direction.DESC, "changedAt"));
+        long before = limitsService.getHistory(CHF, newestFirst).getTotalElements();
+
+        String firstReason = "first-" + UUID.randomUUID();
+        String secondReason = "second-" + UUID.randomUUID();
+
+        limitsService.updateCurrencyLimit(CHF,
+                new UpdateLimitRequest(new BigDecimal("20000"), new BigDecimal("2000"), firstReason), admin.getId());
+        limitsService.updateCurrencyLimit(CHF,
+                new UpdateLimitRequest(new BigDecimal("30000"), new BigDecimal("3000"), secondReason), admin.getId());
+
+        Page<CurrencyLimitChange> history = limitsService.getHistory(CHF, newestFirst);
+
+        assertThat(history.getTotalElements()).isEqualTo(before + 2);
+        assertThat(history.getContent().getFirst().getReason()).isEqualTo(secondReason);
+        assertThat(history.getContent().get(1).getReason()).isEqualTo(firstReason);
+    }
+
+    @Test
+    void getHistoryOfUnexistedCurrencyReturnsCurrencyLimitsNotFoundException() {
+        assertThatThrownBy(() -> limitsService.getHistory(Currency.getInstance("USD"), PageRequest.of(0, 20)))
+                .isInstanceOf(CurrencyLimitsNotFoundException.class);
     }
 }

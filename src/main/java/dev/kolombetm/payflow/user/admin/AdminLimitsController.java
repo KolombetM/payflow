@@ -35,7 +35,7 @@ public class AdminLimitsController {
     }
 
     @GetMapping("/{currency}/history")
-    public PageResponse<CurrencyLimitChangeResponse> getHistory(@PathVariable("currency") Currency currency, @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+    public PageResponse<CurrencyLimitChangeResponse> getHistory(@PathVariable("currency") Currency currency, @PageableDefault(size = 20, sort = "changedAt", direction = Sort.Direction.DESC) Pageable pageable) {
         Page<CurrencyLimitChange> currencyLimits = limitsService.getHistory(currency, pageable);
         return PageResponse.from(currencyLimits.map(CurrencyLimitChangeResponse::from));
     }

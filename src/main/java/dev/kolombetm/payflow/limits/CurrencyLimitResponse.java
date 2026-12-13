@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 import java.util.Currency;
 
 public record CurrencyLimitResponse(
-     Currency code,
+     Currency currency,
      BigDecimal dailyLimit,
      BigDecimal perTransactionLimit
 ) {

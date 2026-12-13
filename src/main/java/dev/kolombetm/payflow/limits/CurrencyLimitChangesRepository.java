@@ -10,5 +10,4 @@ import java.util.UUID;
 public interface CurrencyLimitChangesRepository extends Repository<CurrencyLimitChange, UUID> {
     Page<CurrencyLimitChange> findByCurrency(Currency currency, Pageable pageable);
     CurrencyLimitChange save(CurrencyLimitChange currencyLimitChange);
-    boolean existsByCurrency(Currency currency);
 }
