@@ -54,6 +54,7 @@ public class AccountController {
     @GetMapping
     public PageResponse<AccountResponse> getAccounts(@PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable, @AuthenticationPrincipal Jwt jwt) {
         UUID userId = UUID.fromString(jwt.getSubject());
+
         Page<Account> accounts = accountService.findOwnedAccounts(userId, pageable);
         return PageResponse.from(accounts.map(AccountResponse::from));
     }
