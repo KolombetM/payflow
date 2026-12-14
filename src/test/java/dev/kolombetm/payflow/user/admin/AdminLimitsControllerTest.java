@@ -143,13 +143,14 @@ public class AdminLimitsControllerTest {
 
     @Test
     void updateReturnsInvalidLimitsException422WhenPerTransactionLimitIsGreaterThenDailyLimit() throws Exception {
-        when(limitsService.updateCurrencyLimit(eq(CHF), any(), eq(adminId))).thenThrow(InvalidLimitsException.class);
+        when(limitsService.updateCurrencyLimit(eq(CHF), any(), eq(adminId))).thenThrow(new InvalidLimitsException(new BigDecimal("10"), new BigDecimal("1000")));
         mockMvc.perform(put("/admin/limits/{currency}", "CHF")
                         .with(asAdmin())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"dailyLimit": 10, "perTransactionLimit": 1000, "reason": "ticket-1"}
                                 """))
+                .andExpect(jsonPath("$.detail").value("The per transaction limit 1000 is greater than 10"))
                 .andExpect(status().is(422));
     }
 
@@ -174,6 +175,8 @@ public class AdminLimitsControllerTest {
                                 {"dailyLimit": 10000, "perTransactionLimit": 1000, "reason": "ticket-1"}
                                 """))
                 .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(limitsService);
     }
 
     @Test

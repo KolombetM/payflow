@@ -34,8 +34,6 @@ public class AdminIntegrationTest {
     @Autowired
     private UserService userService;
     @Autowired
-    private LimitsService limitsService;
-    @Autowired
     MockMvc mockMvc;
     @Autowired
     JdbcTemplate jdbcTemplate;
@@ -43,7 +41,6 @@ public class AdminIntegrationTest {
     private AppUser user;
     private AppUser admin;
     private final String PASSWORD = "password123";
-    private final Currency CHF = Currency.getInstance("CHF");
 
     @BeforeEach
     void setup() {
