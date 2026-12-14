@@ -31,3 +31,39 @@ Content-Type: application/json
 ### Reconciliation - 403 for non admin user
 GET {{host}}/admin/reconciliation
 Authorization: Bearer {{authToken}}
+
+### Get CurrencyLimit - 200 for admin
+GET {{host}}/admin/limits/EUR
+Authorization: Bearer {{adminAuthToken}}
+
+### Update Limit - 200 for admin
+PUT {{host}}/admin/limits/EUR
+Content-Type: application/json
+Authorization: Bearer {{adminAuthToken}}
+
+{"dailyLimit":  "5000", "perTransactionLimit": "500", "reason":  "ticket-1"}
+
+### Get History - 200 for admin
+GET {{host}}/admin/limits/EUR/history
+Authorization: Bearer {{adminAuthToken}}
+
+### Update Limit - 422 invalid update from admin
+PUT {{host}}/admin/limits/EUR
+Content-Type: application/json
+Authorization: Bearer {{adminAuthToken}}
+
+{"dailyLimit":  "5000", "perTransactionLimit": "6000", "reason":  "ticket-1"}
+
+### Update limit - 403 from user
+PUT {{host}}/admin/limits/EUR
+Content-Type: application/json
+Authorization: Bearer {{authToken}}
+
+{"dailyLimit":  "10000", "perTransactionLimit": "1000", "reason":  "ticket-1"}
+
+### Reset Limit after test - 200 for admin
+PUT {{host}}/admin/limits/EUR
+Content-Type: application/json
+Authorization: Bearer {{adminAuthToken}}
+
+{"dailyLimit":  "10000", "perTransactionLimit": "1000", "reason":  "ticket-1"}
