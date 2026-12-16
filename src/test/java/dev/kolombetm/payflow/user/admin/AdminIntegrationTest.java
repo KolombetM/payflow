@@ -67,17 +67,21 @@ public class AdminIntegrationTest {
     }
 
     @Test
-    void callToReconciliationAsAdminReturnsReport() throws Exception {
+    void callToReconciliationReturns200WhenUserIsAdmin() throws Exception {
         mockMvc.perform(get("/admin/reconciliation")
                         .header("Authorization", "Bearer " + getToken(admin)))
                 .andExpect(status().isOk());
     }
 
     @Test
-    void callToReconciliationAsNonAdminUserReturns403() throws Exception {
+    void callToReconciliationReturns403WhenUserIsNotAdmin() throws Exception {
         mockMvc.perform(get("/admin/reconciliation")
                         .header("Authorization", "Bearer " + getToken(user)))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isForbidden())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(403))
+                .andExpect(jsonPath("$.title").value("Forbidden"))
+                .andExpect(jsonPath("$.detail").value("Access denied"));
     }
 
     @Test

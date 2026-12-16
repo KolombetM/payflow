@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.*;
 import org.springframework.test.context.ActiveProfiles;
@@ -88,21 +89,30 @@ public class SecurityIntegrationTest {
     void protectedEndpointReturns401WhenTokenIsNotPresented() throws Exception {
         mockMvc.perform(get(PROTECTED_URL))
                 .andExpect(status().isUnauthorized())
-                .andExpect(header().string("WWW-Authenticate", startsWith("Bearer")));
+                .andExpect(header().string("WWW-Authenticate", startsWith("Bearer")))
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.title").value("Unauthorized"))
+                .andExpect(jsonPath("$.detail").value("Authentication required"));
     }
 
     @Test
     void protectedEndpointReturns401WhenTokenIsInvalid() throws Exception {
         mockMvc.perform(get(PROTECTED_URL).header("Authorization", "Bearer abc"))
                 .andExpect(status().isUnauthorized())
-                .andExpect(header().string("WWW-Authenticate", containsString("invalid_token")));
+                .andExpect(header().string("WWW-Authenticate", startsWith("Bearer")))
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.title").value("Unauthorized"))
+                .andExpect(jsonPath("$.detail").value("Invalid or expired access token"));
     }
 
     @Test
     void protectedEndpointReturns401WhenTokenIsSignedWithTheWrongKey() throws Exception {
         String token = mintToken("another-secret-0123456789abcdef0123456789", "payflow", Instant.now(), Duration.ofMinutes(15));
         mockMvc.perform(get(PROTECTED_URL).header("Authorization", "Bearer " + token))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.detail").value("Invalid or expired access token"));;
     }
 
     @Test
@@ -110,13 +120,15 @@ public class SecurityIntegrationTest {
         String token = mintToken(jwtProperties.secret(), "payflow",
                 Instant.now().minus(Duration.ofHours(2)), Duration.ofHours(1));
         mockMvc.perform(get(PROTECTED_URL).header("Authorization", "Bearer " + token))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.detail").value("Invalid or expired access token"));;
     }
 
     @Test
     void protectedEndpointReturns401WhenIssuerIsWrong() throws Exception {
         String token = mintToken(jwtProperties.secret(), "someone-else", Instant.now(), Duration.ofMinutes(15));
         mockMvc.perform(get(PROTECTED_URL).header("Authorization", "Bearer " + token))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.detail").value("Invalid or expired access token"));;
     }
 }
