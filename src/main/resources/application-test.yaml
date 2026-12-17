@@ -1,0 +1,3 @@
+payflow:
+  scheduling:
+    enabled: false

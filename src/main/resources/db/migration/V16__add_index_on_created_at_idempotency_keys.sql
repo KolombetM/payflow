@@ -1,0 +1,1 @@
+create index idx_idempotency_keys_created_at on idempotency_keys(created_at);

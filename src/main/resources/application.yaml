@@ -26,6 +26,9 @@ springdoc:
   swagger-ui:
     enabled: false
 payflow:
+  idempotency:
+    retention: 24h
+    cleanup-batch-size: 1000
   jwt:
     ttl: 15m
   admin:
