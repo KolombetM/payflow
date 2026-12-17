@@ -1,4 +1,4 @@
-package dev.kolombetm.payflow.scheduler;
+package dev.kolombetm.payflow.scheduling;
 
 import dev.kolombetm.payflow.TestcontainersConfiguration;
 import dev.kolombetm.payflow.account.AccountService;
@@ -8,7 +8,6 @@ import dev.kolombetm.payflow.idempotency.IdempotencyProperties;
 import dev.kolombetm.payflow.idempotency.IdempotencyRepository;
 import dev.kolombetm.payflow.payment.CreateDepositRequest;
 import dev.kolombetm.payflow.payment.PaymentService;
-import dev.kolombetm.payflow.scheduling.IdempotencyKeyCleanupJob;
 import dev.kolombetm.payflow.user.AppUser;
 import dev.kolombetm.payflow.user.UserRole;
 import dev.kolombetm.payflow.user.UserService;
