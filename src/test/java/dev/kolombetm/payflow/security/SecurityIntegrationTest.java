@@ -100,8 +100,8 @@ public class SecurityIntegrationTest {
     void protectedEndpointReturns401WhenTokenIsInvalid() throws Exception {
         mockMvc.perform(get(PROTECTED_URL).header("Authorization", "Bearer abc"))
                 .andExpect(status().isUnauthorized())
-                .andExpect(header().string("WWW-Authenticate", startsWith("Bearer")))
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(header().string("WWW-Authenticate", containsString("invalid_token")))
                 .andExpect(jsonPath("$.status").value(401))
                 .andExpect(jsonPath("$.title").value("Unauthorized"))
                 .andExpect(jsonPath("$.detail").value("Invalid or expired access token"));
@@ -112,7 +112,7 @@ public class SecurityIntegrationTest {
         String token = mintToken("another-secret-0123456789abcdef0123456789", "payflow", Instant.now(), Duration.ofMinutes(15));
         mockMvc.perform(get(PROTECTED_URL).header("Authorization", "Bearer " + token))
                 .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.detail").value("Invalid or expired access token"));;
+                .andExpect(jsonPath("$.detail").value("Invalid or expired access token"));
     }
 
     @Test
@@ -121,7 +121,7 @@ public class SecurityIntegrationTest {
                 Instant.now().minus(Duration.ofHours(2)), Duration.ofHours(1));
         mockMvc.perform(get(PROTECTED_URL).header("Authorization", "Bearer " + token))
                 .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.detail").value("Invalid or expired access token"));;
+                .andExpect(jsonPath("$.detail").value("Invalid or expired access token"));
     }
 
     @Test
@@ -129,6 +129,6 @@ public class SecurityIntegrationTest {
         String token = mintToken(jwtProperties.secret(), "someone-else", Instant.now(), Duration.ofMinutes(15));
         mockMvc.perform(get(PROTECTED_URL).header("Authorization", "Bearer " + token))
                 .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.detail").value("Invalid or expired access token"));;
+                .andExpect(jsonPath("$.detail").value("Invalid or expired access token"));
     }
 }
