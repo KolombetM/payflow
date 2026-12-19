@@ -11,7 +11,7 @@ import java.util.UUID;
 @Entity
 @Immutable
 @Table(name = "reconciliation_runs")
-public class ReconciliationRunEntry {
+public class ReconciliationRun {
     @Id
     private UUID id;
 
@@ -28,11 +28,11 @@ public class ReconciliationRunEntry {
             joinColumns = @JoinColumn(name = "run_id"))
     private List<Discrepancy> discrepancies = new ArrayList<>();
 
-    protected ReconciliationRunEntry() { }
+    protected ReconciliationRun() { }
 
-    private ReconciliationRunEntry(ReconciliationTrigger trigger, UUID triggeredBy,
-                                   Instant startedAt, Instant finishedAt,
-                                   List<Discrepancy> discrepancies) {
+    private ReconciliationRun(ReconciliationTrigger trigger, UUID triggeredBy,
+                              Instant startedAt, Instant finishedAt,
+                              List<Discrepancy> discrepancies) {
         this.id = UUID.randomUUID();
         this.trigger = trigger;
         this.triggeredBy = triggeredBy;
@@ -42,8 +42,8 @@ public class ReconciliationRunEntry {
         this.consistent = discrepancies.isEmpty();
     }
 
-    static ReconciliationRunEntry from(ReconciliationReport report, ReconciliationTrigger trigger,
-                                       UUID triggeredBy, Instant startedAt, Instant finishedAt) {
+    public static ReconciliationRun from(ReconciliationReport report, ReconciliationTrigger trigger,
+                                  UUID triggeredBy, Instant startedAt, Instant finishedAt) {
         List<Discrepancy> discrepancies = new ArrayList<>();
         report.unbalancedCurrencies().forEach(code ->
                 discrepancies.add(new Discrepancy(DiscrepancyType.UNBALANCED_CURRENCY, code)));
@@ -52,7 +52,7 @@ public class ReconciliationRunEntry {
         report.paymentsWithoutEntries().forEach(id ->
                 discrepancies.add(new Discrepancy(DiscrepancyType.PAYMENT_WITHOUT_ENTRIES, id.toString())));
 
-        return new ReconciliationRunEntry(trigger, triggeredBy, startedAt, finishedAt, discrepancies);
+        return new ReconciliationRun(trigger, triggeredBy, startedAt, finishedAt, discrepancies);
     }
 
     public List<Discrepancy> getDiscrepancies() {

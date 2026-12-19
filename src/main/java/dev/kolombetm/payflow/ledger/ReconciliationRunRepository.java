@@ -7,8 +7,8 @@ import org.springframework.data.repository.Repository;
 import java.util.Optional;
 import java.util.UUID;
 
-public interface ReconciliationRunRepository extends Repository<ReconciliationRunEntry, UUID> {
-    ReconciliationRunEntry save(ReconciliationRunEntry run);
-    Optional<ReconciliationRunEntry> findById(UUID id);
-    Page<ReconciliationRunEntry> findAll(Pageable pageable);
+public interface ReconciliationRunRepository extends Repository<ReconciliationRun, UUID> {
+    ReconciliationRun save(ReconciliationRun run);
+    Optional<ReconciliationRun> findById(UUID id);
+    Page<ReconciliationRun> findAll(Pageable pageable);
 }

@@ -1,6 +1,5 @@
 package dev.kolombetm.payflow.ledger;
 
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,9 +16,8 @@ public class ReconciliationService {
         this.ledgerEntryRepository = ledgerEntryRepository;
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
-    public ReconciliationReport check() {
+    ReconciliationReport check() {
         List<String> unbalancedCurrencies = ledgerEntryRepository.findUnbalancedCurrencies();
         List<UUID> mismatchedAccounts = ledgerEntryRepository.findAccountsWithBalanceMismatch();
         List<UUID> paymentsWithoutEntries = ledgerEntryRepository.findPaymentsWithoutEntries();

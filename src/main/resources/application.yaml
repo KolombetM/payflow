@@ -12,6 +12,10 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+  task:
+    scheduling:
+      pool:
+        size: 2
 management:
   endpoints:
     web:
@@ -34,3 +38,5 @@ payflow:
   admin:
     email: ${PAYFLOW_ADMIN_EMAIL:}
     password: ${PAYFLOW_ADMIN_PASSWORD:}
+  reconciliation:
+    cron: "0 0 3 * * *"

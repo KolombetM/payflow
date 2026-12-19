@@ -1,7 +1,9 @@
 package dev.kolombetm.payflow.user.admin;
 
 import dev.kolombetm.payflow.ledger.ReconciliationReport;
-import dev.kolombetm.payflow.ledger.ReconciliationService;
+import dev.kolombetm.payflow.ledger.ReconciliationRun;
+import dev.kolombetm.payflow.ledger.ReconciliationRunService;
+import dev.kolombetm.payflow.ledger.ReconciliationTrigger;
 import dev.kolombetm.payflow.security.SecurityConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,11 +15,14 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
+import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 
 import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(controllers = AdminController.class)
@@ -27,12 +32,15 @@ public class AdminControllerTest {
     MockMvc mockMvc;
 
     @MockitoBean
-    ReconciliationService reconciliationService;
+    ReconciliationRunService reconciliationRunService;
     @MockitoBean
     JwtDecoder jwtDecoder;
 
-    private static RequestPostProcessor asAdmin() {
-        return jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"));
+    private final UUID adminId = UUID.randomUUID();
+
+    private RequestPostProcessor asAdmin() {
+        return jwt().jwt(j -> j.subject(adminId.toString()))
+                .authorities(new SimpleGrantedAuthority("ROLE_ADMIN"));
     }
 
     private static RequestPostProcessor asUser() {
@@ -40,31 +48,34 @@ public class AdminControllerTest {
     }
 
     @Test
-    public void getReportReturnsReportWhenCalledWithAdminUser() throws Exception {
-        ReconciliationReport report = new ReconciliationReport(List.of(), List.of(), List.of());
-        when(reconciliationService.check()).thenReturn(report);
+    void getReportRunsManualReconciliationAsAdmin() throws Exception {
+        Instant now = Instant.parse("2026-12-19T10:00:00Z");
+        ReconciliationRun run = ReconciliationRun.from(
+                new ReconciliationReport(List.of(), List.of(), List.of()),
+                ReconciliationTrigger.MANUAL, adminId, now, now);
+        when(reconciliationRunService.runManual(adminId)).thenReturn(run);
 
-        mockMvc.perform(get("/admin/reconciliation")
-                .with(asAdmin()))
-                .andExpect(status().isOk());
+        mockMvc.perform(get("/admin/reconciliation").with(asAdmin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.trigger").value("MANUAL"))
+                .andExpect(jsonPath("$.consistent").value(true));
 
-        verify(reconciliationService, times(1)).check();
+        verify(reconciliationRunService).runManual(adminId);
     }
 
     @Test
-    public void getReportReturns403WhenCalledWithNotAdminUser() throws Exception {
-        mockMvc.perform(get("/admin/reconciliation")
-                        .with(asUser()))
+    void getReportReturns403WhenCalledWithNotAdminUser() throws Exception {
+        mockMvc.perform(get("/admin/reconciliation").with(asUser()))
                 .andExpect(status().isForbidden());
 
-        verify(reconciliationService, never()).check();
+        verifyNoInteractions(reconciliationRunService);
     }
 
     @Test
-    public void getReportReturns401WhenCalledWithoutToken() throws Exception {
+    void getReportReturns401WhenCalledWithoutToken() throws Exception {
         mockMvc.perform(get("/admin/reconciliation"))
                 .andExpect(status().isUnauthorized());
 
-        verifyNoInteractions(reconciliationService);
+        verifyNoInteractions(reconciliationRunService);
     }
 }
