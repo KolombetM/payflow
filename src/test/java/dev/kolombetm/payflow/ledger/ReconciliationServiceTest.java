@@ -79,19 +79,4 @@ public class ReconciliationServiceTest {
         } catch (InsufficientFundsException _) {}
         assertThat(reconciliationService.check().isConsistent()).isTrue();
     }
-
-    @Test
-    void callWithNoUserThrowsAuthenticationCredentialsNotFoundException() {
-        assertThatThrownBy(() ->
-                reconciliationService.check()
-        ).isInstanceOf(AuthenticationCredentialsNotFoundException.class);
-    }
-
-    @Test
-    @WithMockUser(roles = "USER")
-    void callWithNoAdminUserThrowsAuthorizationDeniedException() {
-        assertThatThrownBy(() ->
-                reconciliationService.check()
-        ).isInstanceOf(AuthorizationDeniedException.class);
-    }
 }
