@@ -6,8 +6,26 @@ Content-Type: application/json
 
 > {% client.global.set("adminAuthToken", response.body.accessToken); %}
 
-### Reconciliation - 200 for admin
-GET {{host}}/admin/reconciliation
+### Run reconciliation - 201 for admin, saves runId
+POST {{host}}/admin/reconciliation-runs
+Authorization: Bearer {{adminAuthToken}}
+
+> {% client.global.set("runId", response.body.id); %}
+
+### Reconciliation history - 200 for admin, newest first
+GET {{host}}/admin/reconciliation-runs
+Authorization: Bearer {{adminAuthToken}}
+
+### Reconciliation history - page 0, size 5
+GET {{host}}/admin/reconciliation-runs?page=0&size=5
+Authorization: Bearer {{adminAuthToken}}
+
+### Reconciliation run by id - 200 with discrepancies
+GET {{host}}/admin/reconciliation-runs/{{runId}}
+Authorization: Bearer {{adminAuthToken}}
+
+### Reconciliation run by id - 404 for unknown id
+GET {{host}}/admin/reconciliation-runs/00000000-0000-0000-0000-000000000000
 Authorization: Bearer {{adminAuthToken}}
 
 ### Register — 201
@@ -28,8 +46,12 @@ Content-Type: application/json
 
 > {% client.global.set("authToken", response.body.accessToken); %}
 
-### Reconciliation - 403 for non admin user
-GET {{host}}/admin/reconciliation
+### Run reconciliation - 403 for non admin user
+POST {{host}}/admin/reconciliation-runs
+Authorization: Bearer {{authToken}}
+
+### Reconciliation history - 403 for non admin user
+GET {{host}}/admin/reconciliation-runs
 Authorization: Bearer {{authToken}}
 
 ### Get CurrencyLimit - 200 for admin

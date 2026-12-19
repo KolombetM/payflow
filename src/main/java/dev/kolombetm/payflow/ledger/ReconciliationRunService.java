@@ -2,8 +2,13 @@ package dev.kolombetm.payflow.ledger;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -15,12 +20,12 @@ public class ReconciliationRunService {
     private static final Logger log = LoggerFactory.getLogger(ReconciliationRunService.class);
 
     private final ReconciliationService reconciliationService;
-    private final ReconciliationRunRepository runRepository;
+    private final ReconciliationRunRepository reconciliationRunRepository;
     private final Clock clock;
 
     public ReconciliationRunService(ReconciliationService reconciliationService, ReconciliationRunRepository runRepository, Clock clock) {
         this.reconciliationService = reconciliationService;
-        this.runRepository = runRepository;
+        this.reconciliationRunRepository = runRepository;
         this.clock = clock;
     }
 
@@ -38,7 +43,7 @@ public class ReconciliationRunService {
         ReconciliationReport report = reconciliationService.check();
         Instant finishedAt = Instant.now(clock).truncatedTo(ChronoUnit.MICROS);
 
-        ReconciliationRun saved = runRepository.save(
+        ReconciliationRun saved = reconciliationRunRepository.save(
                 ReconciliationRun.from(report, trigger, triggeredBy, startedAt, finishedAt)
         );
 
@@ -49,5 +54,22 @@ public class ReconciliationRunService {
                     saved.getId(), trigger, saved.getDiscrepancies().size());
         }
         return saved;
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @Transactional(readOnly = true)
+    public Page<ReconciliationRun> findRuns(Pageable pageable) {
+        Pageable stable = PageRequest.of(
+                pageable.getPageNumber(),
+                pageable.getPageSize(),
+                pageable.getSort().and(Sort.by(Sort.Direction.DESC, "id")));
+
+        return reconciliationRunRepository.findAll(stable);
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @Transactional(readOnly = true)
+    public ReconciliationRun getRun(UUID id) {
+        return reconciliationRunRepository.findById(id).orElseThrow(() -> new ReconciliationRunNotFoundException(id));
     }
 }

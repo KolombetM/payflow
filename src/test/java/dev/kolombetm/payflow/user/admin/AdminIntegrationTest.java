@@ -47,12 +47,12 @@ public class AdminIntegrationTest {
         admin = userService.createUser("user-" + UUID.randomUUID() + "@example.com", PASSWORD, UserRole.ADMIN);
         user = userService.createUser("user-" + UUID.randomUUID() + "@example.com", PASSWORD, UserRole.USER);
         jdbcTemplate.update("""
-        insert into currency_limits (code, daily_limit, per_transaction_limit)
-        values ('CHF', 10000, 1000)
-        on conflict (code) do update
-            set daily_limit = excluded.daily_limit,
-                per_transaction_limit = excluded.per_transaction_limit
-        """);
+                insert into currency_limits (code, daily_limit, per_transaction_limit)
+                values ('CHF', 10000, 1000)
+                on conflict (code) do update
+                    set daily_limit = excluded.daily_limit,
+                        per_transaction_limit = excluded.per_transaction_limit
+                """);
     }
 
     public String getToken(AppUser user) throws Exception {
@@ -67,21 +67,37 @@ public class AdminIntegrationTest {
     }
 
     @Test
-    void callToReconciliationReturns200WhenUserIsAdmin() throws Exception {
-        mockMvc.perform(get("/admin/reconciliation")
+    void callToReconciliationReturns201WhenUserIsAdmin() throws Exception {
+        mockMvc.perform(post("/admin/reconciliation-runs")
                         .header("Authorization", "Bearer " + getToken(admin)))
-                .andExpect(status().isOk());
+                .andExpect(status().isCreated());
     }
 
     @Test
     void callToReconciliationReturns403WhenUserIsNotAdmin() throws Exception {
-        mockMvc.perform(get("/admin/reconciliation")
+        mockMvc.perform(post("/admin/reconciliation-runs")
                         .header("Authorization", "Bearer " + getToken(user)))
                 .andExpect(status().isForbidden())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(403))
                 .andExpect(jsonPath("$.title").value("Forbidden"))
                 .andExpect(jsonPath("$.detail").value("Access denied"));
+    }
+
+    @Test
+    void getRunWithIdReturns200WithCorrectRun() throws Exception {
+        String response = mockMvc.perform(post("/admin/reconciliation-runs")
+                        .header("Authorization", "Bearer " + getToken(admin)))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        String id = JsonPath.read(response, "$.id").toString();
+
+        mockMvc.perform(get("/admin/reconciliation-runs/" + id)
+                        .header("Authorization", "Bearer " + getToken(admin)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(id))
+                .andExpect((jsonPath("$.trigger").value("MANUAL")))
+                .andExpect((jsonPath("$.triggeredBy").value(admin.getId().toString())));
     }
 
     @Test
@@ -154,8 +170,8 @@ public class AdminIntegrationTest {
                         .header("Authorization", "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                            {"dailyLimit": 20000, "perTransactionLimit": 2000, "reason": "%s"}
-                            """.formatted(reason)))
+                                {"dailyLimit": 20000, "perTransactionLimit": 2000, "reason": "%s"}
+                                """.formatted(reason)))
                 .andExpect(status().isOk());
 
         String response = mockMvc.perform(get("/admin/limits/{currency}/history", "CHF")
@@ -184,8 +200,8 @@ public class AdminIntegrationTest {
                         .header("Authorization", "Bearer " + userToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                            {"dailyLimit": 300, "perTransactionLimit": 30, "reason": "ticket-3"}
-                            """))
+                                {"dailyLimit": 300, "perTransactionLimit": 30, "reason": "ticket-3"}
+                                """))
                 .andExpect(status().isForbidden());
 
         String response = mockMvc.perform(get("/admin/limits/{currency}", "CHF")
