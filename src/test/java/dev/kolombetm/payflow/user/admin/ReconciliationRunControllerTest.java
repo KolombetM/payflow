@@ -1,6 +1,5 @@
 package dev.kolombetm.payflow.user.admin;
 
-import com.github.dockerjava.api.exception.UnauthorizedException;
 import dev.kolombetm.payflow.ledger.*;
 import dev.kolombetm.payflow.security.SecurityConfig;
 import org.junit.jupiter.api.Test;
@@ -22,8 +21,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -76,16 +74,18 @@ public class ReconciliationRunControllerTest {
 
     @Test
     void postDoesntRunReconciliationAndReturns403WhenCalledByUser() throws Exception {
-        when(reconciliationRunService.runManual(adminId)).thenThrow(UnauthorizedException.class);
-
         mockMvc.perform(post("/admin/reconciliation-runs").with(asUser()))
                 .andExpect(status().isForbidden());
+
+        verifyNoInteractions(reconciliationRunService);
     }
 
     @Test
     void postDoesntRunReconciliationAndReturns401WhenCalledWithoutToken() throws Exception {
         mockMvc.perform(post("/admin/reconciliation-runs"))
                 .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(reconciliationRunService);
     }
 
     @Test
