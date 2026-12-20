@@ -8,6 +8,7 @@ import dev.kolombetm.payflow.idempotency.IdempotencyRepository;
 import dev.kolombetm.payflow.ledger.LedgerService;
 import dev.kolombetm.payflow.limits.CurrencyLimit;
 import dev.kolombetm.payflow.limits.CurrencyLimitsRepository;
+import dev.kolombetm.payflow.outbox.OutboxService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -44,6 +45,8 @@ public class PaymentServiceTest {
     IdempotencyRepository idempotencyRepository;
     @Mock
     CurrencyLimitsRepository currencyLimitsRepository;
+    @Mock
+    OutboxService outboxService;
 
     private final UUID userId = UUID.randomUUID();
 
@@ -55,7 +58,7 @@ public class PaymentServiceTest {
     void setUp() {
         Clock clock = Clock.fixed(Instant.parse("2026-11-27T10:00:00Z"), ZoneOffset.UTC);
         paymentService = new PaymentService(accountService, clock, currencyLimitsRepository,
-                paymentRepository, ledgerService, idempotencyRepository);
+                paymentRepository, ledgerService, idempotencyRepository, outboxService);
     }
 
     @Test

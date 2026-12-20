@@ -15,7 +15,7 @@ spring:
   task:
     scheduling:
       pool:
-        size: 2
+        size: 3
 management:
   endpoints:
     web:
@@ -40,3 +40,6 @@ payflow:
     password: ${PAYFLOW_ADMIN_PASSWORD:}
   reconciliation:
     cron: "0 0 3 * * *"
+  outbox:
+    publish-delay: PT5S
+    batch-size: 100

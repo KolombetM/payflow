@@ -11,6 +11,7 @@ import dev.kolombetm.payflow.idempotency.IdempotencyRepository;
 import dev.kolombetm.payflow.ledger.LedgerService;
 import dev.kolombetm.payflow.limits.CurrencyLimit;
 import dev.kolombetm.payflow.limits.CurrencyLimitsRepository;
+import dev.kolombetm.payflow.outbox.OutboxService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -37,14 +38,16 @@ public class PaymentService {
     private final PaymentRepository paymentRepository;
     private final LedgerService ledgerService;
     private final IdempotencyRepository idempotencyRepository;
+    private final OutboxService outboxService;
 
-    public PaymentService(AccountService accountService, Clock clock, CurrencyLimitsRepository currencyLimitsRepository, PaymentRepository paymentRepository, LedgerService ledgerService, IdempotencyRepository idempotencyRepository) {
+    public PaymentService(AccountService accountService, Clock clock, CurrencyLimitsRepository currencyLimitsRepository, PaymentRepository paymentRepository, LedgerService ledgerService, IdempotencyRepository idempotencyRepository, OutboxService outboxService) {
         this.accountService = accountService;
         this.clock = clock;
         this.currencyLimitsRepository = currencyLimitsRepository;
         this.paymentRepository = paymentRepository;
         this.ledgerService = ledgerService;
         this.idempotencyRepository = idempotencyRepository;
+        this.outboxService = outboxService;
     }
 
     @Transactional
@@ -155,6 +158,7 @@ public class PaymentService {
         Payment payment = paymentRepository.save(
                 Payment.create(accounts.from().getId(), accounts.to().getId(), amount.setScale(2), type, now, userId));
         ledgerService.record(payment);
+        outboxService.record(payment);
         idempotencyRepository.save(new IdempotencyKey(userId, idempotencyKey, payment.getId(), now));
         return payment;
     }
