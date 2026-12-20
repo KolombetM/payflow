@@ -19,6 +19,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.transaction.IllegalTransactionStateException;
 
 import java.math.BigDecimal;
 import java.util.Currency;
@@ -43,6 +44,8 @@ public class PaymentOutboxTest {
     private OutboxRelay outboxRelay;
     @Autowired
     private OutboxEventRepository outboxEventRepository;
+    @Autowired
+    private OutboxService outboxService;
 
     private AppUser admin;
     private AppUser user;
@@ -108,7 +111,7 @@ public class PaymentOutboxTest {
 
     @Test
     @WithMockUser(roles = "ADMIN")
-    void recordOutsideTransactionIsRejected() {
+    void relayPublishesEventAndSetsPublishedAt() {
         paymentService.createDeposit(new CreateDepositRequest(fromAccount.getId(), new BigDecimal("100.00")), UUID.randomUUID().toString(), admin.getId());
         Payment payment = paymentService.createPayment(new CreatePaymentRequest(fromAccount.getId(), toAccount.getId(), new BigDecimal("50.00")), UUID.randomUUID().toString(), user.getId());
 
@@ -117,5 +120,15 @@ public class PaymentOutboxTest {
         List<OutboxEvent> events = outboxEventRepository.findByAggregateId(payment.getId());
         assertThat(events).hasSize(1);
         assertThat(events.getFirst().getPublishedAt()).isNotNull();
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void recordOutsideTransactionIsRejected() {
+        paymentService.createDeposit(new CreateDepositRequest(fromAccount.getId(), new BigDecimal("100.00")), UUID.randomUUID().toString(), admin.getId());
+        Payment payment = paymentService.createPayment(new CreatePaymentRequest(fromAccount.getId(), toAccount.getId(), new BigDecimal("50.00")), UUID.randomUUID().toString(), user.getId());
+
+        assertThatThrownBy(() -> outboxService.record(payment))
+                .isInstanceOf(IllegalTransactionStateException.class);
     }
 }

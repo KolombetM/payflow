@@ -8,6 +8,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 
 @Service
 public class OutboxService {
@@ -24,7 +25,7 @@ public class OutboxService {
 
     @Transactional(propagation = Propagation.MANDATORY)
     public void record(Payment payment) {
-        Instant now = Instant.now(clock);
+        Instant now = Instant.now(clock).truncatedTo(ChronoUnit.MICROS);
         String payload = jsonMapper.writeValueAsString(PaymentCompletedPayload.from(payment));
         outboxEventRepository.save(OutboxEvent.paymentCompleted(payment.getId(), payload, now));
     }
