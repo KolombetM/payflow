@@ -130,5 +130,7 @@ public class PaymentOutboxTest {
 
         assertThatThrownBy(() -> outboxService.record(payment))
                 .isInstanceOf(IllegalTransactionStateException.class);
+
+        assertThat(outboxEventRepository.findByAggregateId(payment.getId())).hasSize(1);
     }
 }
