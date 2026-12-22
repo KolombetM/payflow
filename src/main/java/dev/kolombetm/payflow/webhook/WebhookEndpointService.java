@@ -43,7 +43,7 @@ public class WebhookEndpointService {
     @Transactional
     public WebhookEndpoint deactivate(UUID id, UUID ownerId) {
         WebhookEndpoint endpoint = webhookEndpointRepository.findByIdAndOwnerIdAndActiveTrue(id, ownerId).orElseThrow(() ->
-            new WebhookEndpointNotFoundException(id, ownerId)
+            new WebhookEndpointNotFoundException(id)
         );
 
         return endpoint.deactivate();
