@@ -4,6 +4,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.net.URI;
+import java.net.URISyntaxException;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Instant;
@@ -28,10 +29,7 @@ public class WebhookEndpointService {
 
     @Transactional
     public WebhookEndpoint register(UUID ownerId, String url) {
-        URI uri = URI.create(url);
-        if ((!uri.getScheme().equals("http") && !uri.getScheme().equals("https")) || uri.getHost().isEmpty()) {
-            throw new InvalidWebhookUrlException(ownerId, url);
-        }
+        validateUrl(url);
 
         WebhookEndpoint endpoint = WebhookEndpoint.register(ownerId, url, generateSecret(), Instant.now(clock).truncatedTo(ChronoUnit.MICROS));
         return webhookEndpointRepository.save(endpoint);
@@ -39,16 +37,30 @@ public class WebhookEndpointService {
 
     @Transactional(readOnly = true)
     public List<WebhookEndpoint> findActive(UUID ownerId) {
-        return webhookEndpointRepository.findByOwnerIdAndActiveTrue(ownerId);
+        return webhookEndpointRepository.findByOwnerIdAndActiveTrueOrderByCreatedAtDesc(ownerId);
     }
 
     @Transactional
     public WebhookEndpoint deactivate(UUID id, UUID ownerId) {
-        WebhookEndpoint event = webhookEndpointRepository.findByIdAndOwnerIdAndActiveTrue(id, ownerId).orElseThrow(() ->
+        WebhookEndpoint endpoint = webhookEndpointRepository.findByIdAndOwnerIdAndActiveTrue(id, ownerId).orElseThrow(() ->
             new WebhookEndpointNotFoundException(id, ownerId)
         );
 
-        return event.deactivate();
+        return endpoint.deactivate();
+    }
+
+    private void validateUrl(String url) {
+        URI uri;
+        try {
+            uri = new URI(url);
+        } catch (URISyntaxException e) {
+            throw new InvalidWebhookUrlException(url);
+        }
+        String scheme = uri.getScheme();
+        boolean httpScheme = "http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme);
+        if (!httpScheme || uri.getHost() == null || uri.getHost().isBlank()) {
+            throw new InvalidWebhookUrlException(url);
+        }
     }
 
     private String generateSecret() {

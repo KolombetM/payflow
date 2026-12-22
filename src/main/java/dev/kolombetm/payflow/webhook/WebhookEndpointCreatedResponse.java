@@ -9,4 +9,7 @@ public record WebhookEndpointCreatedResponse(
         String secret,
         Instant createdAt
 ) {
+    public static WebhookEndpointCreatedResponse from(WebhookEndpoint endpoint) {
+        return new WebhookEndpointCreatedResponse(endpoint.getId(), endpoint.getUrl(), endpoint.getSecret(), endpoint.getCreatedAt());
+    }
 }

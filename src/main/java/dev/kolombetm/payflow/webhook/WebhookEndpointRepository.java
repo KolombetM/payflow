@@ -13,4 +13,6 @@ public interface WebhookEndpointRepository extends Repository<WebhookEndpoint, U
     List<WebhookEndpoint> findByOwnerIdAndActiveTrue(UUID ownerId);
 
     Optional<WebhookEndpoint> findByIdAndOwnerIdAndActiveTrue(UUID id, UUID ownerId);
+
+    List<WebhookEndpoint> findByOwnerIdAndActiveTrueOrderByCreatedAtDesc(UUID ownerId);
 }
