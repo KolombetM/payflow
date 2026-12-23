@@ -43,6 +43,9 @@ public class WebhookEndpointServiceTest {
 
         assertThat(webhookEndpoint.getSecret()).startsWith("whsec_");
         assertThat(webhookEndpoint.isActive()).isTrue();
+        assertThat(webhookEndpointService.findActive(user.getId()))
+                .extracting(WebhookEndpoint::getId)
+                .contains(webhookEndpoint.getId());
     }
 
     @Test
