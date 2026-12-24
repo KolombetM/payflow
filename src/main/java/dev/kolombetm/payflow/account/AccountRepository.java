@@ -6,10 +6,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
-import java.util.Currency;
-import java.util.Optional;
-import java.util.UUID;
+import java.util.*;
 
 public interface AccountRepository extends JpaRepository<Account, UUID> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
@@ -29,4 +28,7 @@ public interface AccountRepository extends JpaRepository<Account, UUID> {
     boolean existsByTypeAndCurrency(AccountType type, Currency currency);
 
     boolean existsByIdAndOwnerId(UUID id, UUID ownerId);
+
+    @Query("select distinct a.ownerId from Account a where a.id in :ids and a.ownerId is not null")
+    List<UUID> findOwnerIds(@Param("ids") Collection<UUID> ids);
 }

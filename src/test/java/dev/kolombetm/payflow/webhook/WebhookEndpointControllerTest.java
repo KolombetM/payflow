@@ -73,7 +73,7 @@ public class WebhookEndpointControllerTest {
     }
 
     @Test
-    void getEndpointsReturns200WithEndpointAndDoNotRevealSecret() throws Exception {
+    void getEndpointsReturns200WithEndpointAndDoesNotRevealSecret() throws Exception {
         UUID userId = UUID.randomUUID();
         WebhookEndpoint endpoint = WebhookEndpoint.register(
                 userId, "https://example.com/hooks", "whsec_test-secret",

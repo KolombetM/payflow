@@ -8,10 +8,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.util.Currency;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
+import java.util.*;
 
 @Service
 public class AccountService {
@@ -86,5 +83,10 @@ public class AccountService {
     @Transactional(readOnly = true)
     public boolean isOwner(UUID accountId, UUID ownerId) {
         return accountRepository.existsByIdAndOwnerId(accountId, ownerId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<UUID> findOwnerIds(Collection<UUID> accountIds) {
+        return accountRepository.findOwnerIds(accountIds);
     }
 }

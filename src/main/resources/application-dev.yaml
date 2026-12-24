@@ -10,6 +10,7 @@ spring:
     password: payflow
 logging:
   level:
+    dev.kolombetm.payflow.webhook: DEBUG
     org.hibernate:
       SQL: debug
       orm.jdbc.bind: trace
