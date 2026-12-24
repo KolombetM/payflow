@@ -22,7 +22,7 @@ public class WebhookDelivery {
     @Column(name = "last_attempt_at")
     private Instant lastAttemptAt;
     @Column(name = "last_response_status")
-    private int lastResponseStatus;
+    private Integer lastResponseStatus;
     @Column(name = "last_error")
     private String lastError;
     @Column(name = "created_at")

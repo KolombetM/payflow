@@ -164,8 +164,10 @@ public class WebhookFanOutTest {
 
         List<OutboxEvent> events = outboxEventRepository.findByAggregateId(payment.getId());
         assertThat(events).hasSize(1);
+        assertThat(events.getFirst().getPublishedAt()).isNotNull();
 
         List<WebhookDelivery> deliveries = webhookDeliveryRepository.findByEventId(events.getFirst().getId());
         assertThat(deliveries).isEmpty();
+
     }
 }

@@ -39,7 +39,7 @@ public class WebhookFanOutPublisher implements OutboxEventPublisher {
     @Override
     public void publish(OutboxEvent event) {
         if (!event.getEventType().equals(EventType.PAYMENT_COMPLETED)) {
-            throw new IllegalStateException();
+            throw new IllegalStateException("Unsupported event type: " + event.getEventType());
         }
 
         PaymentCompletedPayload payload =
@@ -50,11 +50,12 @@ public class WebhookFanOutPublisher implements OutboxEventPublisher {
         accountIds.add(payload.toAccountId());
 
         List<UUID> owners = accountService.findOwnerIds(accountIds);
+        Instant now = Instant.now(clock).truncatedTo(ChronoUnit.MICROS);
         int created = 0;
         for  (UUID userId : owners) {
             List<WebhookEndpoint> endpoints = webhookEndpointRepository.findByOwnerIdAndActiveTrue(userId);
             for (WebhookEndpoint endpoint : endpoints) {
-                webhookDeliveryRepository.save(WebhookDelivery.pending(event.getId(), endpoint.getId(), Instant.now(clock).truncatedTo(ChronoUnit.MICROS)));
+                webhookDeliveryRepository.save(WebhookDelivery.pending(event.getId(), endpoint.getId(), now));
                 created++;
             }
         }
