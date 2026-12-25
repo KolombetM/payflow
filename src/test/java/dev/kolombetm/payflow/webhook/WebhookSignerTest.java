@@ -49,4 +49,33 @@ class WebhookSignerTest {
     void verifyRejectsBadHeaders(String header) {
         assertThat(signer.verify(SECRET, header, BODY, TOLERANCE)).isFalse();
     }
+
+    @Test
+    void signReturnsHeaderInExpectedFormat() {
+        assertThat(signer.sign(SECRET, TIMESTAMP, BODY))
+                .matches("t=\\d+,v1=[0-9a-f]{64}");
+    }
+
+    @Test
+    void verifyRejectsChangedBody() {
+        String header = signer.sign(SECRET, TIMESTAMP, BODY);
+        String changedBody = "{\"paymentId\":\"p2\"}";
+
+        assertThat(signer.verify(SECRET, header, changedBody, TOLERANCE)).isFalse();
+    }
+
+    @Test
+    void verifyRejectsWrongSecret() {
+        String header = signer.sign(SECRET, TIMESTAMP, BODY);
+
+        assertThat(signer.verify("whsec_other", header, BODY, TOLERANCE)).isFalse();
+    }
+
+    @Test
+    void verifyRejectsFutureTimestamp() {
+        String header = signer.sign(SECRET, TIMESTAMP, BODY);
+        WebhookSigner sixMinutesEarlier = signerAt(Instant.ofEpochSecond(TIMESTAMP).minus(Duration.ofMinutes(6)));
+
+        assertThat(sixMinutesEarlier.verify(SECRET, header, BODY, TOLERANCE)).isFalse();
+    }
 }

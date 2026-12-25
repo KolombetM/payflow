@@ -15,6 +15,11 @@ logging:
       SQL: debug
       orm.jdbc.bind: trace
     org.springframework.security: TRACE
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,beans,conditions,configprops
 payflow:
   jwt:
     secret: ${PAYFLOW_JWT_SECRET:dev-only-secret-change-me-0123456789abcdef}

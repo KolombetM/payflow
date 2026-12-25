@@ -23,8 +23,7 @@ import java.time.Instant;
 import java.util.UUID;
 import java.util.List;
 
-import static org.hamcrest.Matchers.containsString;
-import static org.hamcrest.Matchers.startsWith;
+import static org.hamcrest.Matchers.*;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -130,5 +129,20 @@ public class SecurityIntegrationTest {
         mockMvc.perform(get(PROTECTED_URL).header("Authorization", "Bearer " + token))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.detail").value("Invalid or expired access token"));
+    }
+
+    @Test
+    void actuatorConfigpropsIsForbiddenForUser() throws Exception {
+        String token = registerAndLogin();
+
+        mockMvc.perform(get("/actuator/configprops").header("Authorization", "Bearer " + token))
+                .andExpect(status().isForbidden())
+                .andExpect(content().string(not(containsString(jwtProperties.secret()))));
+    }
+
+    @Test
+    void actuatorHealthIsOpenWithoutToken() throws Exception {
+        mockMvc.perform(get("/actuator/health"))
+                .andExpect(status().isOk());
     }
 }
