@@ -73,7 +73,7 @@ public class WebhookDelivery {
         return lastAttemptAt;
     }
 
-    public int getLastResponseStatus() {
+    public Integer getLastResponseStatus() {
         return lastResponseStatus;
     }
 
