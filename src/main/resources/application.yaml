@@ -30,6 +30,10 @@ payflow:
   idempotency:
     retention: 24h
     cleanup-batch-size: 1000
+  webhooks:
+    connect-timeout: 2s
+    read-timeout: 5s
+    allow-private-addresses: false
   jwt:
     ttl: 15m
   admin:

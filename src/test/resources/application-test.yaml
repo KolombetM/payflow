@@ -3,3 +3,7 @@ payflow:
     secret: test-only-secret-0123456789abcdef0123456789
   scheduling:
     enabled: false
+  webhooks:
+    connect-timeout: 2s
+    read-timeout: 5s
+    allow-private-addresses: true

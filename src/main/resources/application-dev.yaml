@@ -27,3 +27,7 @@ payflow:
   admin:
     email: admin@payflow.dev
     password: ${PAYFLOW_ADMIN_PASSWORD:dev-only-admin-password}
+  webhooks:
+    connect-timeout: 2s
+    read-timeout: 5s
+    allow-private-addresses: true
