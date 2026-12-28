@@ -47,7 +47,7 @@ public class WebhookDelivery {
 
     public void lease(Instant until) {
         if (this.getStatus() != DeliveryStatus.PENDING) {
-            this.nextAttemptAt = null;
+            throw new IllegalStateException("Cannot lease Delivery that is not in PENDING state. Current status: " + this.getStatus());
         }
         this.nextAttemptAt = until;
     }
@@ -89,7 +89,7 @@ public class WebhookDelivery {
 
     private String cutErrorMessage(String errorMessage) {
         if (errorMessage != null && errorMessage.length() > 500) {
-            return errorMessage.substring(0, 499);
+            return errorMessage.substring(0, 500);
         }
         return errorMessage;
     }
