@@ -1,0 +1,26 @@
+package dev.kolombetm.payflow.webhook;
+
+import org.springframework.stereotype.Component;
+
+import java.time.Duration;
+import java.time.Instant;
+
+@Component
+public class WebhookRetryPolicy {
+    private final WebhookProperties webhookProperties;
+
+    public WebhookRetryPolicy(WebhookProperties webhookProperties) {
+        this.webhookProperties = webhookProperties;
+    }
+
+    public Instant nextAttemptAt(int attemptsSoFar, Instant now) {
+        if (attemptsSoFar >= webhookProperties.maxAttempts()) return null;
+        long multiplier = 1L << (attemptsSoFar - 1);          // 2^(attemptsSoFar − 1)
+        Duration delay = webhookProperties.initialBackoff().multipliedBy(multiplier);
+        if (delay.compareTo(webhookProperties.maxBackoff()) >= 0) {
+            delay = webhookProperties.maxBackoff();
+        }
+        return now.plus(delay);
+    }
+
+}

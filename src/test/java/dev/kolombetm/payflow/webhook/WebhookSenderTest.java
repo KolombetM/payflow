@@ -106,7 +106,7 @@ public class WebhookSenderTest {
     }
 
     @Test
-    void returnFailureWithStatusOnServerError() {
+    void returnsFailureWithStatusOnServerError() {
         responseStatus = 500;
 
         WebhookSendResult result = sender(true)
@@ -117,7 +117,7 @@ public class WebhookSenderTest {
     }
 
     @Test
-    void doseNotFollowRedirects() {
+    void doesNotFollowRedirects() {
         responseStatus = 302;
         responseLocation = "/other";
 

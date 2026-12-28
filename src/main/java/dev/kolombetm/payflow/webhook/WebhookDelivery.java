@@ -45,6 +45,56 @@ public class WebhookDelivery {
                 DeliveryStatus.PENDING, 0, now, now);
     }
 
+    public WebhookDelivery lease(int durationInSeconds) {
+        if (this.getStatus() != DeliveryStatus.PENDING) {
+            this.nextAttemptAt = null;
+            return this;
+        }
+        this.nextAttemptAt = this.getNextAttemptAt().plusSeconds(durationInSeconds);
+        return this;
+    }
+
+    public WebhookDelivery markSucceeded(int responseStatus, Instant now) {
+        this.lastResponseStatus = responseStatus;
+        this.attempts = this.attempts + 1;
+        this.lastAttemptAt = now;
+        this.status = DeliveryStatus.SUCCEEDED;
+        return this;
+    }
+
+    public WebhookDelivery scheduleRetry(Integer responseStatus, String error, Instant now, Instant nextAttemptAt) {
+        this.attempts = this.attempts + 1;
+        this.status = DeliveryStatus.PENDING;
+        this.lastResponseStatus = responseStatus;
+        this.lastError = cutErrorMessage(error);
+        this.lastAttemptAt = now;
+        this.nextAttemptAt = nextAttemptAt;
+        return this;
+    }
+
+    public WebhookDelivery markFailed(Integer responseStatus, String error, Instant now) {
+        this.attempts = this.attempts + 1;
+        this.status = DeliveryStatus.FAILED;
+        this.nextAttemptAt = null;
+        this.lastError = cutErrorMessage(error);
+        this.lastAttemptAt = now;
+        this.lastResponseStatus = responseStatus;
+        return this;
+    }
+
+    public WebhookDelivery cancel(String reason) {
+        this.status = DeliveryStatus.FAILED;
+        this.nextAttemptAt = null;
+        this.lastError = cutErrorMessage(reason);
+    }
+
+    private String cutErrorMessage(String errorMessage) {
+        if (errorMessage != null && errorMessage.length() > 500) {
+            return errorMessage.substring(0, 499);
+        }
+        return errorMessage;
+    }
+
     public UUID getId() {
         return id;
     }

@@ -1,6 +1,7 @@
 package dev.kolombetm.payflow.webhook;
 
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
 
@@ -11,6 +12,11 @@ import java.time.Duration;
 public record WebhookProperties(
         @NotNull Duration connectTimeout,
         @NotNull Duration readTimeout,
-        boolean allowPrivateAddresses
+        boolean allowPrivateAddresses,
+        @Positive int maxAttempts,
+        @NotNull Duration initialBackoff,
+        @NotNull Duration maxBackoff,
+        @NotNull Duration lease,
+        @NotNull int batchSize
 ) {
 }
