@@ -15,10 +15,9 @@ public class WebhookRetryPolicy {
 
     public Instant nextAttemptAt(int attemptsSoFar, Instant now) {
         if (attemptsSoFar >= webhookProperties.maxAttempts()) return null;
-        long multiplier = 0;
         Duration delay = webhookProperties.initialBackoff();
         for (int i = 1; i <= attemptsSoFar; i++) {
-            delay = delay.multipliedBy(multiplier);
+            delay = webhookProperties.initialBackoff().multipliedBy(i);
             if (delay.compareTo(webhookProperties.maxBackoff()) >= 0) {
                 delay = webhookProperties.maxBackoff();
                 return now.plus(delay);
