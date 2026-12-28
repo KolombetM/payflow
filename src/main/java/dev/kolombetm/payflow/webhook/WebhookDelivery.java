@@ -45,21 +45,20 @@ public class WebhookDelivery {
                 DeliveryStatus.PENDING, 0, now, now);
     }
 
-    public WebhookDelivery lease(int durationInSeconds) {
+    public void lease(Instant until) {
         if (this.getStatus() != DeliveryStatus.PENDING) {
             this.nextAttemptAt = null;
-            return this;
         }
-        this.nextAttemptAt = this.getNextAttemptAt().plusSeconds(durationInSeconds);
-        return this;
+        this.nextAttemptAt = until;
     }
 
-    public WebhookDelivery markSucceeded(int responseStatus, Instant now) {
+    public void markSucceeded(int responseStatus, Instant now) {
         this.lastResponseStatus = responseStatus;
         this.attempts = this.attempts + 1;
         this.lastAttemptAt = now;
+        this.nextAttemptAt = null;
         this.status = DeliveryStatus.SUCCEEDED;
-        return this;
+        this.lastError = null;
     }
 
     public WebhookDelivery scheduleRetry(Integer responseStatus, String error, Instant now, Instant nextAttemptAt) {
@@ -82,7 +81,7 @@ public class WebhookDelivery {
         return this;
     }
 
-    public WebhookDelivery cancel(String reason) {
+    public void cancel(String reason) {
         this.status = DeliveryStatus.FAILED;
         this.nextAttemptAt = null;
         this.lastError = cutErrorMessage(reason);

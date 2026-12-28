@@ -17,6 +17,6 @@ public record WebhookProperties(
         @NotNull Duration initialBackoff,
         @NotNull Duration maxBackoff,
         @NotNull Duration lease,
-        @NotNull int batchSize
+        @Positive int batchSize
 ) {
 }
