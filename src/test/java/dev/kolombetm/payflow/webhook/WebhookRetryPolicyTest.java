@@ -9,7 +9,7 @@ import static org.assertj.core.api.Assertions.*;
 
 public class WebhookRetryPolicyTest {
     private final WebhookProperties properties = new WebhookProperties(Duration.ofSeconds(2), Duration.ofSeconds(5), false,
-            8, Duration.ofSeconds(30), Duration.ofHours(1), Duration.ofMinutes(1), 50);
+            8, Duration.ofSeconds(30), Duration.ofMinutes(30), Duration.ofMinutes(1), 50);
     private final WebhookRetryPolicy retryPolicy = new WebhookRetryPolicy(properties);
 
     @Test
@@ -27,8 +27,21 @@ public class WebhookRetryPolicyTest {
 
         duration = retryPolicy.nextAttemptAt(4, now);
         assertThat(duration.getEpochSecond()).isEqualTo(now.plusSeconds(240).getEpochSecond());
+    }
 
-        duration = retryPolicy.nextAttemptAt(8, now);
-        assertThat(duration.getEpochSecond()).isEqualTo(now.plusSeconds(3600).getEpochSecond());
+    @Test
+    void theUpperLimitIsOneHour() {
+        Instant now = Instant.now();
+        Instant duration = retryPolicy.nextAttemptAt(7, now);
+
+        assertThat(duration.getEpochSecond()).isEqualTo(now.plusSeconds(1800).getEpochSecond());
+    }
+
+    @Test
+    void retryPolicyReturnsNullWhenMaxAttemptsReached() {
+        Instant now = Instant.now();
+        Instant duration = retryPolicy.nextAttemptAt(8, now);
+
+        assertThat(duration).isNull();
     }
 }

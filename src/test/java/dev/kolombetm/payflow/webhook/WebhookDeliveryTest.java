@@ -53,6 +53,7 @@ public class WebhookDeliveryTest {
         webhookDelivery.cancel("Resource removed");
         assertThat(webhookDelivery.getStatus()).isEqualTo(DeliveryStatus.FAILED);
         assertThat(webhookDelivery.getNextAttemptAt()).isNull();
+        assertThat(webhookDelivery.getAttempts()).isEqualTo(0);
         assertThat(webhookDelivery.getLastError()).isEqualTo("Resource removed");
     }
 

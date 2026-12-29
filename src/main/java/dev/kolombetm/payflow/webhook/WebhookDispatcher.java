@@ -1,6 +1,5 @@
 package dev.kolombetm.payflow.webhook;
 
-import dev.kolombetm.payflow.kyc.MockKycProvider;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -15,7 +14,7 @@ public class WebhookDispatcher {
     private final Clock clock;
     private final WebhookDeliveryService webhookDeliveryService;
     private final WebhookSender webhookSender;
-    private final Logger log = LoggerFactory.getLogger(WebhookDispatcher.class);
+    private static final Logger log = LoggerFactory.getLogger(WebhookDispatcher.class);
 
     public WebhookDispatcher(Clock clock, WebhookDeliveryService webhookDeliveryService, WebhookSender webhookSender) {
         this.clock = clock;
