@@ -169,7 +169,7 @@ public class WebhookDispatchTest {
     @Test
     void marksFailedAfterLastAttempt() {
         responseStatus = 500;
-        jdbcTemplate.update("update webhook_deliveries set attempts = 8 where id = ?", deliveryId);
+        jdbcTemplate.update("update webhook_deliveries set attempts = 7 where id = ?", deliveryId);
         int count = webhookDispatcher.dispatchBatch();
 
         assertThat(count).isEqualTo(1);
@@ -201,7 +201,7 @@ public class WebhookDispatchTest {
     void claimedDeliveryIsNotClaimedAgain() {
         Instant now = Instant.now().truncatedTo(ChronoUnit.MICROS);
         List<DeliveryTask> first = webhookDeliveryService.claimDue(now);
-        WebhookDelivery delivery = webhookDeliveryRepository.findById(first.getFirst().deliveryId()).orElseThrow();
+        WebhookDelivery delivery = webhookDeliveryRepository.findById(deliveryId).orElseThrow();
         List<DeliveryTask> second = webhookDeliveryService.claimDue(now);
 
         assertThat(first).extracting(DeliveryTask::deliveryId).contains(deliveryId);
@@ -209,7 +209,7 @@ public class WebhookDispatchTest {
 
         assertThat(delivery.getStatus()).isEqualTo(DeliveryStatus.PENDING);
         assertThat(delivery.getAttempts()).isEqualTo(0);
-        assertThat(delivery.getNextAttemptAt()).isEqualTo(now.plusSeconds(60));
+        assertThat(delivery.getNextAttemptAt()).isEqualTo(now.plusSeconds(600));
 
     }
 }

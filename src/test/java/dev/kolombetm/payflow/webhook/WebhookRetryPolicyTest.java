@@ -30,7 +30,7 @@ public class WebhookRetryPolicyTest {
     }
 
     @Test
-    void theUpperLimitIsOneHour() {
+    void theUpperLimitIsThirtyMinutes() {
         Instant now = Instant.now();
         Instant duration = retryPolicy.nextAttemptAt(7, now);
 

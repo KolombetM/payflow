@@ -37,7 +37,7 @@ payflow:
     max-attempts: 8
     initial-backoff: 30s
     max-backoff: 1h
-    lease: 60s
+    lease: 600s
     batch-size: 50
     delivery-delay: PT5S
   jwt:
