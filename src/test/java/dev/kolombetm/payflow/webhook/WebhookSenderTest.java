@@ -76,7 +76,8 @@ public class WebhookSenderTest {
 
     private WebhookSender sender(boolean allowPrivateAddresses) {
         WebhookProperties properties = new WebhookProperties(
-                Duration.ofSeconds(1), Duration.ofMillis(300), allowPrivateAddresses);
+                Duration.ofSeconds(1), Duration.ofMillis(300), allowPrivateAddresses, 8,
+                Duration.ofSeconds(30), Duration.ofHours(1), Duration.ofMinutes(1), 50);
         RestClient restClient = new WebhookClientConfig().webhookRestClient(properties);
         return new WebhookSender(restClient, signer, properties, clock);
     }

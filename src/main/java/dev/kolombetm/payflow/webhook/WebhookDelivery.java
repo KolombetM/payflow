@@ -61,24 +61,22 @@ public class WebhookDelivery {
         this.lastError = null;
     }
 
-    public WebhookDelivery scheduleRetry(Integer responseStatus, String error, Instant now, Instant nextAttemptAt) {
+    public void scheduleRetry(Integer responseStatus, String error, Instant now, Instant nextAttemptAt) {
         this.attempts = this.attempts + 1;
         this.status = DeliveryStatus.PENDING;
         this.lastResponseStatus = responseStatus;
         this.lastError = cutErrorMessage(error);
         this.lastAttemptAt = now;
         this.nextAttemptAt = nextAttemptAt;
-        return this;
     }
 
-    public WebhookDelivery markFailed(Integer responseStatus, String error, Instant now) {
+    public void markFailed(Integer responseStatus, String error, Instant now) {
         this.attempts = this.attempts + 1;
         this.status = DeliveryStatus.FAILED;
         this.nextAttemptAt = null;
         this.lastError = cutErrorMessage(error);
         this.lastAttemptAt = now;
         this.lastResponseStatus = responseStatus;
-        return this;
     }
 
     public void cancel(String reason) {
