@@ -2,6 +2,7 @@ package dev.kolombetm.payflow.scheduling;
 
 import dev.kolombetm.payflow.idempotency.IdempotencyProperties;
 import dev.kolombetm.payflow.idempotency.IdempotencyRepository;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.slf4j.Logger;
@@ -24,6 +25,7 @@ public class IdempotencyKeyCleanupJob {
         this.clock = clock;
     }
 
+    @SchedulerLock(name = "IdempotencyKeyCleanupJob", lockAtMostFor = "300", lockAtLeastFor = "10")
     @Scheduled(cron = "0 0 * * * *")
     public void run() {
         Instant cutoff = Instant.now(clock).minus(idempotencyProperties.retention());

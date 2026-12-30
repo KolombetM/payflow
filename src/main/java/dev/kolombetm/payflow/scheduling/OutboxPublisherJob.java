@@ -1,6 +1,7 @@
 package dev.kolombetm.payflow.scheduling;
 
 import dev.kolombetm.payflow.outbox.OutboxRelay;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -12,6 +13,7 @@ public class OutboxPublisherJob {
         this.outboxRelay = outboxRelay;
     }
 
+    @SchedulerLock(name = "OutboxPublisherJob", lockAtMostFor = "500")
     @Scheduled(fixedDelayString = "${payflow.outbox.publish-delay}")
     void run() {
         outboxRelay.publishBatch();

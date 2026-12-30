@@ -1,6 +1,7 @@
 package dev.kolombetm.payflow.scheduling;
 
 import dev.kolombetm.payflow.webhook.WebhookDispatcher;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -12,6 +13,7 @@ public class WebhookDeliveryJob {
         this.webhookDispatcher = webhookDispatcher;
     }
 
+    @SchedulerLock(name = "WebhookDeliveryJob", lockAtMostFor = "500")
     @Scheduled(fixedDelayString = "${payflow.webhooks.delivery-delay}")
     void run() {
         webhookDispatcher.dispatchBatch();
