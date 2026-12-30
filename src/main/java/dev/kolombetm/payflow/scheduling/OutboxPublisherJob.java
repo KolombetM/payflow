@@ -13,7 +13,7 @@ public class OutboxPublisherJob {
         this.outboxRelay = outboxRelay;
     }
 
-    @SchedulerLock(name = "OutboxPublisherJob", lockAtMostFor = "500s")
+    @SchedulerLock(name = "OutboxPublisherJob", lockAtMostFor = "10s")
     @Scheduled(fixedDelayString = "${payflow.outbox.publish-delay}")
     void run() {
         outboxRelay.publishBatch();
