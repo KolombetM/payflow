@@ -11,7 +11,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 
 @Configuration
 @EnableScheduling
-@EnableSchedulerLock(defaultLockAtMostFor = "300")
+@EnableSchedulerLock(defaultLockAtMostFor = "300s")
 @ConditionalOnProperty(name = "payflow.scheduling.enabled", havingValue = "true", matchIfMissing = true)
 public class SchedulingConfig {
     @Bean

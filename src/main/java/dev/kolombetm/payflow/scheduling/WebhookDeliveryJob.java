@@ -13,7 +13,7 @@ public class WebhookDeliveryJob {
         this.webhookDispatcher = webhookDispatcher;
     }
 
-    @SchedulerLock(name = "WebhookDeliveryJob", lockAtMostFor = "500")
+    @SchedulerLock(name = "WebhookDeliveryJob", lockAtMostFor = "500s")
     @Scheduled(fixedDelayString = "${payflow.webhooks.delivery-delay}")
     void run() {
         webhookDispatcher.dispatchBatch();

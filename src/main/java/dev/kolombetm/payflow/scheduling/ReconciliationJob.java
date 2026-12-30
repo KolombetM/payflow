@@ -13,7 +13,7 @@ public class ReconciliationJob {
         this.runService = runService;
     }
 
-    @SchedulerLock(name = "ReconciliationJob", lockAtMostFor = "500")
+    @SchedulerLock(name = "ReconciliationJob", lockAtMostFor = "500s")
     @Scheduled(cron = "${payflow.reconciliation.cron}", zone = "UTC")
     void run() {
         runService.runScheduled();

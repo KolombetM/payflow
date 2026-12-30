@@ -25,7 +25,7 @@ public class IdempotencyKeyCleanupJob {
         this.clock = clock;
     }
 
-    @SchedulerLock(name = "IdempotencyKeyCleanupJob", lockAtMostFor = "300", lockAtLeastFor = "10")
+    @SchedulerLock(name = "IdempotencyKeyCleanupJob", lockAtMostFor = "300s", lockAtLeastFor = "10s")
     @Scheduled(cron = "0 0 * * * *")
     public void run() {
         Instant cutoff = Instant.now(clock).minus(idempotencyProperties.retention());
