@@ -24,7 +24,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest
 @ActiveProfiles("test")
 @Import(TestcontainersConfiguration.class)
-@WithMockUser(roles = "ADMIN")
 public class SchedulerLockTest {
     @Autowired
     JdbcTemplate jdbcTemplate;
@@ -56,7 +55,7 @@ public class SchedulerLockTest {
     }
 
     @Test
-    void afterUnlockLockWithTheSameNameReturnsLockAgain() {
+    void lockIsAvailableAgainAfterLockAtMostForExpires() throws InterruptedException {
         String name = "test-" + UUID.randomUUID();
         LockConfiguration config = new LockConfiguration(
                 Instant.now(),
@@ -67,9 +66,7 @@ public class SchedulerLockTest {
         Optional<SimpleLock> lock = lockProvider.lock(config);
         assertThat(lock).isPresent();
 
-        try {
-            Thread.sleep(1000);
-        } catch (InterruptedException e) {}
+        Thread.sleep(1000);
         assertThat(lockProvider.lock(config)).isPresent();
     }
 
@@ -81,8 +78,10 @@ public class SchedulerLockTest {
                 name,
                 Duration.ofMinutes(2),
                 Duration.ofMinutes(1));
+
         Optional<SimpleLock> lock = lockProvider.lock(config);
         assertThat(lock).isPresent();
+
         lock.get().unlock();
         assertThat(lockProvider.lock(config)).isEmpty();
     }
@@ -97,12 +96,28 @@ public class SchedulerLockTest {
                 Duration.ZERO);
 
         Optional<SimpleLock> lock = lockProvider.lock(config);
+        assertThat(lock).isPresent();
 
         String lockedBy = jdbcTemplate.queryForObject(
                 "select locked_by from shedlock where name = ?",
                 String.class,
                 name);
-
         assertThat(lockedBy).isNotEmpty();
+    }
+
+    @Test
+    void lockReleasedRightAwayWithUnlockWhenLockAtLeastForIsZero() {
+        String name = "test-" + UUID.randomUUID();
+        LockConfiguration config = new LockConfiguration(
+                Instant.now(),
+                name,
+                Duration.ofMinutes(1),
+                Duration.ZERO);
+
+        Optional<SimpleLock> lock = lockProvider.lock(config);
+        assertThat(lock).isPresent();
+
+        lock.get().unlock();
+        assertThat(lockProvider.lock(config)).isPresent();
     }
 }
